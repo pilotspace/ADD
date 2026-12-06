@@ -6,6 +6,9 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+### Changed
+- **SKILL.md follows ASD-STE100 Simplified Technical English.** Every prose sentence is at most 25 words, every paragraph at most 6 sentences, and the non-approved modals (`should`, `could`, `would`, `might`) are gone. Same sections, artifact names and record fields; no word growth (2209 → 2208). Guarded by `tests/test_ste100.py`. Not re-benchmarked.
+
 ## [4.1.0] — 2026-10-07
 
 ### Changed
