@@ -1,7 +1,7 @@
 ---
 type: Task
 title: write SKILL.md in ASD-STE100 Simplified Technical English
-status: build
+status: done
 kind: docs
 risks: [method-drift, compatibility]
 scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/tests/test_ste100.py, add-method/CHANGELOG.md, .add/tasks/ste100-skill.md]
@@ -37,4 +37,14 @@ regression: cd add-method && python3 -m pytest -q
 - C5 covers: R:INVARIANTS · regression · the full suite (test_skill_only, test_tests_for_behavior_only, test_round8_lessons, test_maintainer_intent, test_blind_spots, test_value_final, test_cut_sites_record) · falsifier: a pinned phrase reworded, or one tree not mirrored
 
 ## EVIDENCE
-<written once, at verify>
+freeze: 3492d0a3 · head: 1723838c
+seal: git diff 3492d0a3 1723838c -- .add/tasks/ste100-skill.md add-method/tests/test_ste100.py → empty
+red at freeze: test_ste100.py → 3 failed (25-word, 6-sentence, unapproved words), 1 passed (growth: 2209 is the ceiling itself)
+check: `cd add-method && python3 -m pytest -q tests/test_ste100.py` → exit 0 · 4 passed
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 203 passed, 2 skipped (199 before + 4 new)
+consumers: S1 skill tree → three trees byte-identical (cmp, and test_skill_only parity green); npm/pip parity green. Old wording survives only in benchmark/arms/variants/*/SKILL.md — frozen benchmark arms, left as they are
+measure: longest prose sentence 67 → 25 words; paragraphs over 6 sentences 1 → 0; should/could/would/might 3 → 0; words 2209 → 2208; lines 200 → 197
+residue: docs-only diff — no code, no secrets, no input handling · security clean · concurrency n/a · architecture: same sections, template, artifact names and record fields (pinned-phrase guards green). During build, two guards caught case changes ("Grep every other site", "(3) One command"); both restored to the pinned wording, the guards were not edited
+probes: none — docs task; the sealed lint and the 199 earlier guards are the probes
+lens: method-steward (budget: line and word ceilings held) · second reader: own cold reread — likeliest wrong reading was "optimize" meaning fewer tokens, covered by R:GROWTH
+verdict: RISK-ACCEPTED — A4: the wording change is not re-benchmarked; the SWE-bench Lite 300 medium-effort result (226 vs 215) was measured on the 4.1.0 wording. Owner: maintainer — re-run the medium-effort benchmark before the next release tag
