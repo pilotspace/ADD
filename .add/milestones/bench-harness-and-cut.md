@@ -1,7 +1,7 @@
 ---
 type: Milestone
 title: a trustworthy planning benchmark, 8 reps per arm, and an evidence-based cut list for ADD
-status: active
+status: done
 ---
 ## CARD
 goal: fix what makes the benchmark harness measure wrong, re-run the 4.1.0-vs-STE planning A/B at 8 reps per arm, and name which ADD controls the model never uses · why: owner request 2026-12-07; ste100-planning-bench was underpowered (n=2 vs 3), lost a run to a rate-limit cut, and found per-message output tokens are placeholders

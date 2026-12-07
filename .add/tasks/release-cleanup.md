@@ -1,7 +1,7 @@
 ---
 type: Task
 title: remove unused files and dead code before the release
-status: build
+status: done
 kind: refactor
 risks: [compatibility]
 scope: [ADD-next-enhancement-plan.md, ADD-enhancement-proof.md, add-task-growth-wheel.png, add-milestone-task-lifecycle.png, blog-fast-waste-add-fixes-ai-era-sdlc.md, case-study-ai-proxy-add-in-production.md, archive/drafts-3x/, benchmark/score.py, benchmark/judge.py, benchmark/tests/, add-method/tests/test_release_cleanup.py, .add/tasks/release-cleanup.md]
@@ -37,4 +37,11 @@ regression: (cd add-method && python3 -m pytest -q) && python3 -m pytest -q benc
 - C4 covers: R:SHIP, R:ARCHIVE · regression · add-method/tests/test_npm_pip_parity.py + test_repo_dogfood.py · falsifier: an install difference, or the archive touched
 
 ## EVIDENCE
-<written once, at verify>
+- Seal: `git diff c0b2cb1 HEAD` on the contract and both sealed test files is empty.
+- C1, C2: `test_release_cleanup.py` passes (root carries no stale files; relative links resolve).
+- C3: `test_release_cleanup_harness.py` passes. The dead names are gone. `code_quality_annotation`, `build_code_quality_prompt`, `build_judge_argv`, both `_BASH_WRITE` copies, `compute_ambiguity_detail` and `transcript_prose` remain.
+- C4: `test_npm_pip_parity.py` + `test_repo_dogfood.py`: 53 passed, 2 skipped.
+- Fresh full runs: benchmark 564 passed, 16 skipped; add-method 205 passed, 2 skipped; `mkdocs build --strict` clean.
+- Removed tests (they exercised only the deleted code): `test_authored_artifacts.py` (6), three median tests in `test_judge_median.py`, `test_workspace_artifacts_reads_prose_not_code`. Before: 571 benchmark tests.
+- Residue: two `monkeypatch.setattr(..., "judge_fidelity*", raising=False)` guards stay in `test_score.py` and `test_requirement_coverage.py`. They are harmless; they still prove the metric path does not call a judge.
+- Verdict: PASS.
