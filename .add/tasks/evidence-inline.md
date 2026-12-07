@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Put the risk → second-evidence map where the model reads it
-status: build
+status: done
 risks: [compatibility, cost]
 scope: [.add/tasks/evidence-inline.md, add-method/tests/test_evidence_inline.py, benchmark/tests/test_second_kind.py, benchmark/cut_census.py, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/skill/add/references/evidence.md, add-method/src/add_method/_bundled/skill/add/references/evidence.md, .claude/skills/add/references/evidence.md, add-method/CHANGELOG.md, benchmark/results/2026-12-evidence-inline.md, .add/PROJECT.md]
 gives: [S1 cut_census.second_evidence_kind(text) -> bool | None, and its census row risk-second-kind]
@@ -37,4 +37,14 @@ regression: the full suites — `cd add-method && python3 -m pytest -q` and `pyt
 - C5 covers: M4 · acceptance (behavior) · 8 amb1 runs in `benchmark/runs-evidence`, then `second_evidence_kind` over their risk tasks: ≥ 50% True · falsifier: a map the model ignores
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS
+freeze: 3d98ff3 · head: d1c1071 (build) · verified on the committed tree
+- seal: `git diff 3d98ff3 HEAD -- .add/tasks/evidence-inline.md add-method/tests/test_evidence_inline.py benchmark/tests/test_second_kind.py` → empty. `benchmark/cut_census.py` was a stub in the freeze and is the build's code (in scope).
+- check C1–C3: `cd add-method && python3 -m pytest -q` → 210 passed, 2 skipped, exit 0 (includes test_evidence_inline.py); `python3 -m pytest -q benchmark/tests` → 569 passed, 16 skipped, exit 0 (includes test_second_kind.py)
+- regression C4: the same two runs; test_ste100, test_skill_only, test_blind_spots green. SKILL.md 2,209 words, 199 lines.
+- behavior C5: `run-all --family amb --arms add-4 --wms 1 --reps 8 --runs-root benchmark/runs-evidence --retries 3` → 8/8 done, $11.89. `second_evidence_kind` over the runs' risk tasks → 6/8 True (75%) against 0/9 baseline. Threshold ≥ 50%: held. Details: benchmark/results/2026-12-evidence-inline.md
+- consumers (S1): `git grep second_evidence_kind` → cut_census.py (the risk-second-kind row) and benchmark/tests/test_second_kind.py only; both green.
+- residue: security — none (regex over local text, no input from outside). compatibility — the evidence.md header and §3 change; the reference stays routed and named by the invariant. cost — mean run $1.49 against $1.48 baseline; within noise. Detector: rep 7's slot `acceptance+concurrency-risk` names the risk, not a mode, and still counts. Without it 5/8 (62.5%) still passes. A stricter detector is a later Task, not a defect here.
+- probes: the rep 7 relabel above (a decorated acceptance outside parentheses). It counts, and the threshold holds without it.
+- observes: M4 → `risk-second-kind` in each benchmark census · below 50% of risk tasks on the next amb run · reopen with `fixes: evidence-inline@<verify sha>`
+- lens: own cold reread of the task file and of 4 runs' CHECKS lines; caught the rep 7 relabel.
