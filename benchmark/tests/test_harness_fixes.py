@@ -258,3 +258,14 @@ def test_detector_vocabulary_unchanged():
                       sort_keys=True, default=str)
     assert hashlib.sha256(blob.encode()).hexdigest() == \
         "05e9b01d5b3b06ea414d1366bdf844d274a67347eaf25319449241c6c270a498"
+
+
+def test_shell_noise_redirects_do_not_move_the_cut_point():
+    """refreeze: base/rep0's first command `cat SKILL.md 2>/dev/null | head` closed the window."""
+    from benchmark.score import _bash_commits
+    for cmd in ("cat .claude/skills/add/SKILL.md 2>/dev/null | head -400",
+                "python -m pytest -q > /dev/null 2>&1", "pytest -q > out.log", "ls &> /tmp/x",
+                "echo hi >&2"):
+        assert not _bash_commits(cmd), cmd
+    for cmd in ("cat > app/main.py <<'EOF'\nx\nEOF", "echo '{}' > config.json", "tee -a app.ts < x"):
+        assert _bash_commits(cmd), cmd

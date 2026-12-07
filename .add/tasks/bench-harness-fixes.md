@@ -51,11 +51,13 @@ observes: none — a harness, not a shipped surface; the 8-rep A/B (ste100-plann
 - C10 covers: M11 · acceptance · ::test_planning_output_from_message_delta · falsifier: output split by characters
 - C11 covers: M12 · acceptance · ::test_cut_point_ignores_commit_heredoc_and_keeps_bash_prose · falsifier: a commit-message heredoc ends the window
 - C12 covers: M13 · acceptance · ::test_detail_does_not_search_final_state_files · falsifier: workspace files still passed to classify
+- C14 covers: M12 · acceptance · ::test_shell_noise_redirects_do_not_move_the_cut_point · falsifier: `2>/dev/null`, `>/dev/null`, a log file or an fd redirect read as an implementation write
 - C13 covers: R:NO-TUNE · regression · ::test_detector_vocabulary_unchanged · falsifier: MARKERS or an item's anchors edited
 
 ## LOG
 - test_ambiguity_meter_fixes.py::TestArtifactWiringIsPinned now asserts the reverse (renamed test_surfacing_only_on_disk_is_not_credited): it pinned the final-state search that M13 removes. The closed task that added it is not edited.
 - test_transcript_isolation.py::test_both_attempts_of_one_run_are_kept now finds attempt 1 in transcript.attempt1.jsonl and only attempt 2 in transcript.jsonl (M3): both attempts are still kept.
+- refreeze 2: verify's rescore of base/rep0 turned A-conflict-response from surfaced to guessed_wrong — `cat SKILL.md 2>/dev/null | head` counted as a code write because `is_implementation_write` (the Write-tool rule: non-prose commits) read `/dev/null` as code. C14 added; shell redirects commit only on code or config suffixes, as the old `_BASH_WRITE` did.
 - backoff defaults: 0 in execute_wm / run_pilot / run_reps (library and tests never sleep); 60 s on `pilot run-all --backoff-s` (the live path).
 
 ## EVIDENCE
