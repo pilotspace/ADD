@@ -1,6 +1,5 @@
 """cut_census detectors fire on artifacts, not prose (task add-cut-census)."""
 import json
-import pathlib
 import subprocess
 
 from benchmark.cut_census import bundle_census, run_census

@@ -87,7 +87,7 @@ def _events(path: pathlib.Path) -> list[dict]:
             try:
                 out.append(json.loads(line))
             except ValueError:
-                pass
+                continue  # a truncated or partial stream line: skip it, keep the rest
     return out
 
 
