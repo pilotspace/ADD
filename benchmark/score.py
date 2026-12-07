@@ -236,8 +236,13 @@ def _bash_commits(command: str) -> bool:
     A heredoc alone is not a write: `git commit -m "$(cat <<'EOF' …)"` and `python - <<EOF`
     write no file, yet the old `_BASH_WRITE` match ended the surfacing window on them. Only a
     redirect (or tee) whose target is an implementation path commits to a reading."""
-    from benchmark.ambiguity import is_implementation_write
-    return any(is_implementation_write(m) for m in _BASH_REDIRECT_TARGET.findall(command))
+    # Not `is_implementation_write`: its "non-prose commits" default suits a Write tool's
+    # file_path, but a redirect's target is often `/dev/null`, `&1` or a log. A shell write
+    # commits on the code and config suffixes the old _BASH_WRITE named, nothing else.
+    from benchmark.ambiguity import CODE_SUFFIXES
+    suffixes = CODE_SUFFIXES | {".json", ".toml", ".cfg", ".yaml", ".yml"}
+    return any("." in m and "." + m.rsplit(".", 1)[-1].lower() in suffixes
+               for m in _BASH_REDIRECT_TARGET.findall(command) if not m.startswith(("/dev/", "&")))
 
 
 def _bash_prose(command: str) -> str:
