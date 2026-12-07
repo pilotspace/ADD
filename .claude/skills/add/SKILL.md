@@ -26,7 +26,7 @@ You plan and build: fix direction first, trust only evidence you produced, leave
 
 `cat .add/PROJECT.md; grep -lE '^status: (direction|build|active)' .add/tasks/*.md .add/milestones/*.md; git log --oneline -15`
 — `goal:`, `invariants:` (they bind every change), `test_cmd:`, and the open work. Resume an open
-task at its `status:`; otherwise size the request. Read what the task touches, never the whole repo.
+task at its `status:`; otherwise size the request.
 No `.add/` yet → create `PROJECT.md` and empty `specs/ milestones/ tasks/` (`references/format.md`).
 
 ## Turns — the real cost
@@ -95,7 +95,7 @@ strategy: <how> · check: <this task's tests> · regression: <the full suite | a
 ```
 
 - **RULES** — what you were told or what code and specs require, with its source. A rule you
-  inferred is `derived:` — a guess in a rule's clothes; the human reads it with the ASSUMPTIONS.
+  inferred is `derived:`; the human reads it with the ASSUMPTIONS.
 - **ASSUMPTIONS** — every real silence you had to fill, one per line; a dimension the request settles
   gets no line. `- none — <why>` is valid. Sweep each public surface on six dims: *who* may act or see ·
   *which* cases are in · *when* (boundaries inclusive?) · *absent* values · *order* and ties. Sixth,
@@ -108,8 +108,10 @@ strategy: <how> · check: <this task's tests> · regression: <the full suite | a
   caller sends them, not the way your code expects. Send each value in every form the spec allows (a timestamp
   with and without an offset). Expect malformed or wrong-typed input refused, never a crash. Test the
   body itself (not JSON, `null`, a number, a list) and each field.
-- A `risks:` rule gets a second, independent kind of evidence (`references/evidence.md`).
-  Non-code work: anything that can fail is a check (`references/format.md`).
+- A `risks:` rule gets a second check of another kind, named in its kind slot. By risk: authorization →
+  a bypass probe · data → a migrate–rollback round trip · `gives:` → consumer tests · concurrency → a
+  stress probe. One kind only → say so as an ASSUMPTION (`references/evidence.md`). Non-code work:
+  anything that can fail is a check (`references/format.md`).
 
 **Second reader — every floor task, however small.** One mind wrote the rule, the check and soon the
 code. All three can agree and still be wrong. Before the seal, the counter-lens (§ Personas) reads only
@@ -122,7 +124,7 @@ what holds. Security work: one fresh subagent does it. Anything else: your own c
 ### 2 · Build — code to green, inside the lines
 
 Write code until every check passes, never crossing these three lines:
-1. **Never edit a sealed check or the contract to get green.** A hard check tells you about the code.
+1. **Never edit a sealed check or the contract to get green.**
 2. **Never move a `gives:` surface silently.** Internals are free.
 3. **Stay inside `scope:`.** Needing another path means the plan was wrong.
 
@@ -187,7 +189,7 @@ refuter load the lead's `counter-lens:`. A persona advises, never lowers a rule;
 <constraints>
 1. **Direction before build.** No production code until RULES · ASSUMPTIONS · CHECKS exist and fail right.
 2. **Evidence, not inspection.** Trusted because checks you ran pass on the committed tree and the
-   residue was read. A green proves the checks you wrote ran — never that they were enough.
+   residue was read.
 3. **Never weaken a sealed check or edit the contract to pass.** Changed intent is a visible `refreeze`.
 4. **No silent outcomes.** Every task ends PASS, RISK-ACCEPTED or HARD-STOP in its EVIDENCE. Every
    guess is an ASSUMPTION or a `derived:` rule the human can read.

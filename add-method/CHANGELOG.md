@@ -9,6 +9,7 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 ### Changed
 - **SKILL.md follows ASD-STE100 Simplified Technical English.** Every prose sentence is at most 25 words, every paragraph at most 6 sentences, and the non-approved modals (`should`, `could`, `would`, `might`) are gone. Same sections, artifact names and record fields; no word growth (2209 → 2208). Guarded by `tests/test_ste100.py`. Not re-benchmarked.
 - **Persona routing greps installed frontmatter.** SKILL.md gives one command, `grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md`, and names the 7,000-word index only when that grep prints nothing. The old wording ("None in the project →") sent 11 of 21 benchmark runs to the index although 9 personas were installed. Guarded by `tests/test_persona_routing.py`.
+- **The risk → second-evidence map moved into SKILL.md.** The CHECKS bullet now names a second check kind for authorization, data, a `gives:` surface and concurrency, and says to record one kind only as an ASSUMPTION. It was only in `references/evidence.md`, read in 2 of 21 benchmark runs; 0 of 9 risk tasks under the shipped skill named a second kind. Words held at the 2,209 ceiling by trimming duplicated lines. Guarded by `tests/test_evidence_inline.py`.
 
 ## [4.1.0] — 2026-10-07
 

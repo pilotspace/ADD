@@ -44,9 +44,27 @@ def _filled(value: str) -> bool:
     return bool(v) and v not in ("[]", "") and not TEMPLATE_RE.fullmatch(v.strip("[]"))
 
 
+SAME_KIND = {"acceptance", "unit", "regression", "e1", "e7"}
+
+
 def second_evidence_kind(text: str) -> bool | None:
-    """None without `risks:`; True when a check names a kind beyond acceptance (task evidence-inline)."""
-    raise NotImplementedError
+    """None without `risks:`; True when a check names a kind beyond acceptance (task evidence-inline).
+
+    The kind is a CHECKS line's second `·` slot. A parenthesis only annotates it, so
+    "acceptance (risks: authorization)" is still acceptance. An ASSUMPTION that states one kind
+    only also counts: the skill's fallback for a thin spot is to say so."""
+    if not _filled(_field(text, "risks")):
+        return None
+    for line in re.findall(r"^- C\d+\w* covers:.*$", _section(text, "CHECKS"), re.M):
+        slots = re.split(r"\s*·\s*", line)
+        if len(slots) < 3:
+            continue
+        kind = re.sub(r"\([^)]*\)", " ", slots[1]).lower()
+        words = set(re.findall(r"[a-z0-9]+", kind)) - SAME_KIND
+        if words:
+            return True
+    return bool(re.search(r"one kind only|acceptance only|single kind|one mode only",
+                          _section(text, "ASSUMPTIONS"), re.I))
 
 
 # --- task-file detectors: (control id, SKILL.md section, predicate over the task text) -------
@@ -71,6 +89,8 @@ TASK_CONTROLS = [
     ("evidence-probes", "Verify: probes:", lambda t: "probes" in _section(t, "EVIDENCE").lower()),
     ("evidence-lens", "Verify: lens:", lambda t: "lens" in _section(t, "EVIDENCE").lower()),
     ("observes", "Release: observes:", lambda t: "observes:" in t),
+    ("risk-second-kind", "Direction: a second evidence kind for risks:",
+     lambda t: bool(second_evidence_kind(t))),
     ("fixes-link", "Learn: escaped defect fixes:", lambda t: bool(_field(t, "fixes"))),
 ]
 

@@ -1,7 +1,8 @@
 # Evidence — closing the loop from intent to production
 
-Read this when a task has `risks:`, a changed `gives:`, an agentic or nondeterministic feature, a
-release to tag, or an escaped defect. Ordinary work needs only SKILL.md.
+SKILL.md carries the risk → second-kind map for the common risks. Read this for a risk that map does
+not name, a changed `gives:`, an agentic or nondeterministic feature, a release to tag, or an escaped
+defect. Ordinary work needs only SKILL.md.
 
 The aim is **the least independent evidence that keeps intent intact across every handoff** —
 not the most tests, agents or artifacts. Every handoff below has a durable claim and a way to
@@ -68,7 +69,7 @@ not "how many tests?". Modes:
 | E8 runtime | a monitor or canary after release (§10) | what no test environment shows |
 
 Every task has E1 and E7. Each rule touching a `risks:` item adds one mode that fails independently
-of the first, by risk:
+of the first, by risk (SKILL.md's Direction carries the first four rows; name the mode in the check's kind slot):
 
 | risk | add |
 |---|---|
