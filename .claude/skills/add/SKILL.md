@@ -177,11 +177,10 @@ costliest if wrong first**. Update PROJECT.md's CARD; open a PR when the repo us
 
 ## Personas — lenses that pick what must be proven
 
-Route among `.add/personas/` in one command:
-`grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md`. Lead = best fit on beat and `risks:`
-(load only its file); one more only for a risk the lead leaves bare. The grep prints nothing →
-`.add/personas-index/use-when.md`; none fits → proceed. The second reader and the refuter load the lead's
-`counter-lens:`. A persona advises, never lowers a rule; upkeep: `references/personas.md`.
+One command routes: `grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md || cat .add/personas-index/use-when.md`.
+Lead = best fit on beat and `risks:` (load only its file); one more only for a risk the lead leaves bare.
+The grep prints nothing → `.add/personas-index/use-when.md`; none fits → proceed. The second reader and the
+refuter load the lead's `counter-lens:`. A persona advises, never lowers a rule; upkeep: `references/personas.md`.
 
 ## Non-negotiable rules
 

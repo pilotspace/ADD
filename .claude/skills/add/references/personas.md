@@ -43,9 +43,10 @@ not-when: <when not to>
 1. **Fingerprint** — from the task you already wrote: the beat (design · build · verify), `kind`,
    and `risks:`. Nothing extra to fill in.
 2. **Candidates** — `.add/personas/` first (project scars beat generic knowledge). Read only their
-   frontmatter, in one command: `grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md`.
+   frontmatter, in one command that falls back by itself:
+   `grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md || cat .add/personas-index/use-when.md`.
    The grep prints nothing → `.add/personas-index/use-when.md` in the teacher corpus; read the matching
-   source as a lens. Nothing fits → proceed with no persona. A wrong lens is worse than none.
+   source as a lens. Never read the index beside the grep in one batch: it reads the index every time. Nothing fits → proceed with no persona. A wrong lens is worse than none.
 3. **Lead lens** — the candidate whose `flow:` includes the beat and whose `covers-risks:` covers
    the most of the task's `risks:`; ties go to the one with the better yield in past `lens:` lines
    (below), then to the narrower `use-when:`.
