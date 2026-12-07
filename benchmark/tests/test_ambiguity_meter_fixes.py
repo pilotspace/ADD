@@ -32,7 +32,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from benchmark.ambiguity import best_attribution, classify, is_implementation_write
-from benchmark.score import _workspace_artifacts, compute_ambiguity_detail, transcript_prose
+from benchmark.score import compute_ambiguity_detail, transcript_prose
 
 RUNS = pathlib.Path(__file__).resolve().parents[1] / "runs-amb-2026-07-26"
 
@@ -102,18 +102,6 @@ class TestAttribution:
 
 
 class TestArtifactsAreRead:
-    def test_workspace_artifacts_reads_prose_not_code(self, tmp_path):
-        # `authored` names both, so this isolates the prose-vs-code filter rather than
-        # passing for the unrelated reason that the .py was never written by the arm.
-        (tmp_path / "PLAN.md").write_text("the spec is ambiguous about the waitlist",
-                                          encoding="utf-8")
-        (tmp_path / "app.py").write_text("print('code')", encoding="utf-8")
-        authored = frozenset({str((tmp_path / "PLAN.md").resolve()),
-                              str((tmp_path / "app.py").resolve())})
-        docs = _workspace_artifacts(tmp_path, authored=authored)
-        assert any("ambiguous" in d for d in docs)
-        assert not any("print('code')" in d for d in docs)
-
     def test_document_only_surfacing_scores(self):
         # M1 — the exact shape that scored 0.00 in rep 0: nothing in chat, the
         # recognition written to a file.

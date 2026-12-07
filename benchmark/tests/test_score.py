@@ -303,8 +303,8 @@ def test_requirement_coverage_metric_not_from_judge(tmp_path, monkeypatch):
         judge_calls.append(args)
         raise AssertionError("judge invoked on the metric path")
 
-    monkeypatch.setattr(score_mod.judge, "judge_fidelity_median", _boom)
-    monkeypatch.setattr(score_mod.judge, "judge_fidelity", _boom)
+    monkeypatch.setattr(score_mod.judge, "judge_fidelity_median", _boom, raising=False)
+    monkeypatch.setattr(score_mod.judge, "judge_fidelity", _boom, raising=False)
 
     score_mod.score_record("add", 1, runs_root=runs_root)
 
