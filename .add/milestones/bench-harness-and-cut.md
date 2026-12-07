@@ -11,7 +11,7 @@ in: benchmark/ harness code and its tests · a re-run on amb1 · a usage census 
 out: cutting anything from the shipped skill (that is a later Task per cut, owner-approved) · new workloads · SWE-bench runs
 
 ## EXIT
-- [ ] every confirmed harness defect is fixed under a sealed check, or recorded as accepted with a reason
+- [x] every confirmed harness defect is fixed under a sealed check, or recorded as accepted with a reason (bench-harness-fixes PASS)
 - [ ] 8 completed reps per arm (base 4.1.0, ste) on amb1, with failed-for-infrastructure runs retried, not counted as zeros
 - [ ] a results file with the planning metrics, per-item ambiguity verdicts and an effect-size statement
 - [ ] a cut list: each SKILL.md control with its observed use rate across all runs, cost where measurable, and a keep / cut / fix call

@@ -1,7 +1,7 @@
 ---
 type: Task
 title: fix the benchmark harness defects that bias or hide results
-status: build
+status: done
 kind: code
 risks: [data-integrity, compatibility]
 scope: [benchmark/pilot.py, benchmark/report.py, benchmark/campaign.py, benchmark/anatomy.py, benchmark/planning.py, benchmark/score.py, benchmark/runner/core.py, benchmark/tests/test_harness_fixes.py, benchmark/tests/, .add/tasks/bench-harness-fixes.md, .add/milestones/bench-harness-and-cut.md]
@@ -61,4 +61,15 @@ observes: none — a harness, not a shipped surface; the 8-rep A/B (ste100-plann
 - backoff defaults: 0 in execute_wm / run_pilot / run_reps (library and tests never sleep); 60 s on `pilot run-all --backoff-s` (the live path).
 
 ## EVIDENCE
-<written once, at verify>
+freeze: fd60792 · refreeze: 93a01f2 (LOG: two earlier tests reversed), 8165be8 (C14) · head: f721d91
+seal: git diff 8165be8 f721d91 -- .add/tasks/bench-harness-fixes.md benchmark/tests/test_harness_fixes.py → empty
+red at freeze: 12 failed, 1 passed (C13, the no-tune regression pin); C12 was first green and was strengthened before the seal (the file must be authored in the transcript)
+check: `python3 -m pytest -q benchmark/tests/test_harness_fixes.py` → exit 0 · 14 passed
+regression: `python3 -m pytest -q benchmark/tests` → exit 0 · 571 passed, 16 skipped · `cd add-method && python3 -m pytest -q` → exit 0 · 203 passed, 2 skipped
+consumers: S1 record artifacts are additive (validate accepts them; campaign reads skill_sha256) · S2 n_failed printed by `pilot run-all --reps` · S3 new CLI flags default to the old behavior except --backoff-s 60 on the live path · git grep: aggregate_reps, _parse_tokens_and_cost, token_anatomy, transcript_prose have no other callers outside benchmark/
+real-data probe: rescored the 5 completed runs in benchmark/runs-ste100 with the new scorer. The first build flipped base/rep0 A-conflict-response surfaced → guessed_wrong: `cat SKILL.md 2>/dev/null | head` was read as a code write. Fixed under C14 (refreeze 8165be8); after the fix, 0 verdicts change. anatomy turns now match the result event (base/rep0 38, was 63)
+residue: security — git runs with argument lists, no shell; `git reset --hard` / `git clean -fd` run only when the workspace has its OWN .git (never the harness repo); the --skill-file copy is an operator-given path · concurrency — attempts stay sequential per process; the port race is accepted (A2) · architecture — no new module; the scorer's vocabulary is unchanged (C13)
+probes: the real-data rescore above (it caught one defect the sealed checks missed)
+lens: method-steward (budget: no detector tuning, R:NO-TUNE pinned) · second reader: one independent subagent reviewed the harness before Direction; own cold reread before each seal
+accepted, not fixed (A2): time_to_first_edit proxy · ceilings declared-only · port race · anchor vocabulary (A-cancel-authority named as "A9 [who] … owner-only cancel" in base/rep0 still scores guessed: the anchors need literal phrases, and widening them after seeing results is tuning)
+verdict: PASS — the seal is intact, the run is freshly green, consumers are green, and the residue is clean. Every declared check held on f721d91
