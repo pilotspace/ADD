@@ -14,7 +14,7 @@ out: cutting anything from the shipped skill (that is a later Task per cut, owne
 - [x] every confirmed harness defect is fixed under a sealed check, or recorded as accepted with a reason (bench-harness-fixes PASS)
 - [x] 8 completed reps per arm (base 4.1.0, ste) on amb1, with failed-for-infrastructure runs retried, not counted as zeros
 - [x] a results file with the planning metrics, per-item ambiguity verdicts and an effect-size statement
-- [ ] a cut list: each SKILL.md control with its observed use rate across all runs, cost where measurable, and a keep / cut / fix call
+- [x] a cut list: each SKILL.md control with its observed use rate across all runs, cost where measurable, and a keep / cut / fix call
 
 ## TASKS
 - bench-harness-fixes — Task: the defects from the harness review, fixed with checks
