@@ -44,6 +44,11 @@ def _filled(value: str) -> bool:
     return bool(v) and v not in ("[]", "") and not TEMPLATE_RE.fullmatch(v.strip("[]"))
 
 
+def second_evidence_kind(text: str) -> bool | None:
+    """None without `risks:`; True when a check names a kind beyond acceptance (task evidence-inline)."""
+    raise NotImplementedError
+
+
 # --- task-file detectors: (control id, SKILL.md section, predicate over the task text) -------
 TASK_CONTROLS = [
     ("risks-filled", "Direction: risks:", lambda t: _filled(_field(t, "risks"))),
