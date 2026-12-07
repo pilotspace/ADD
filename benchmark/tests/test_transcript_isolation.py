@@ -106,8 +106,13 @@ def test_both_attempts_of_one_run_are_kept(tmp_path):
                         timeout_s=30, retries=1, runs_root=runs_root)
 
     assert record.status == "done"
-    text = (runs_root / "fake-arm" / "wm1" / "transcript.jsonl").read_text()
-    assert "try 1" in text and "try 2" in text
+    # bench-harness-fixes M3 (2026-12-07): every attempt is still KEPT, but a failed one
+    # moves beside the run (`transcript.attempt<N>.jsonl`) — mixed into transcript.jsonl it
+    # was scanned as if the final attempt had done it (ambiguity, census, planning readers).
+    wm_dir = runs_root / "fake-arm" / "wm1"
+    assert "try 1" in (wm_dir / "transcript.attempt1.jsonl").read_text()
+    text = (wm_dir / "transcript.jsonl").read_text()
+    assert "try 2" in text and "try 1" not in text
 
 
 def test_setup_output_survives_the_truncation(tmp_path):

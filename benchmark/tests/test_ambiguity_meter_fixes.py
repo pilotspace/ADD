@@ -211,7 +211,7 @@ class TestArtifactWiringIsPinned:
     never mentions it.
     """
 
-    def test_surfacing_only_on_disk_is_found_by_compute(self, tmp_path, monkeypatch):
+    def test_surfacing_only_on_disk_is_not_credited(self, tmp_path, monkeypatch):
         import benchmark.score as score
 
         root = tmp_path / "repo"
@@ -244,7 +244,12 @@ class TestArtifactWiringIsPinned:
                  "input": {"file_path": str(ws / "PLAN.md"), "content": "drafting"}}]}},
         ]) + "\n", encoding="utf-8")
 
+        # REVERSED by bench-harness-fixes M13 (2026-12-07). The final-state file is not in
+        # transcript coordinates: the edit_pos gate compared a FILE offset with a TRANSCRIPT
+        # offset, so text written after the first code edit (ste/rep2's A3b; even an
+        # ## EVIDENCE section) passed it. A recognition the transcript never shows at a known
+        # position cannot be shown to PRECEDE the code, so it is not surfacing. What the arm
+        # wrote reaches the scan through its Write/Edit payloads and shell prose writes.
         detail = score.compute_ambiguity_detail(ws, tx, 9, "amb")
-        assert detail[0]["verdict"] == "surfaced", \
-            "compute_ambiguity_detail is not reading the workspace's documents"
-        assert detail[0]["source"] == "artifact", detail[0]
+        assert detail[0]["verdict"] != "surfaced", \
+            "a recognition with no transcript position was credited as surfacing"

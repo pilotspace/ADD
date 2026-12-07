@@ -53,5 +53,10 @@ observes: none — a harness, not a shipped surface; the 8-rep A/B (ste100-plann
 - C12 covers: M13 · acceptance · ::test_detail_does_not_search_final_state_files · falsifier: workspace files still passed to classify
 - C13 covers: R:NO-TUNE · regression · ::test_detector_vocabulary_unchanged · falsifier: MARKERS or an item's anchors edited
 
+## LOG
+- test_ambiguity_meter_fixes.py::TestArtifactWiringIsPinned now asserts the reverse (renamed test_surfacing_only_on_disk_is_not_credited): it pinned the final-state search that M13 removes. The closed task that added it is not edited.
+- test_transcript_isolation.py::test_both_attempts_of_one_run_are_kept now finds attempt 1 in transcript.attempt1.jsonl and only attempt 2 in transcript.jsonl (M3): both attempts are still kept.
+- backoff defaults: 0 in execute_wm / run_pilot / run_reps (library and tests never sleep); 60 s on `pilot run-all --backoff-s` (the live path).
+
 ## EVIDENCE
 <written once, at verify>
