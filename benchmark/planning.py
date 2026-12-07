@@ -2,9 +2,9 @@
 
 The planning slice is every transcript event up to and including the first Bash call whose
 command makes a `freeze(` commit and whose result is not an error. From the slice:
-API calls, input-side tokens by class and an estimated cost share. Stream-json events carry
-placeholder output_tokens, so output is apportioned from the run's real total (the result event) by
-the characters each slice emitted (text + tool input + thinking): an estimate, labelled `_est`. From the workspace's first `freeze(`
+API calls, tokens by class and an estimated cost share. Assistant events carry placeholder
+output_tokens; the exact per-message output is on each `message_delta` stream event (keyed by
+`api_message_id`), and those sum to the result event's main-thread output. From the workspace's first `freeze(`
 commit: the contract's RULES, ASSUMPTIONS and CHECKS, coverage of RULES ids on `covers:` lines,
 and falsifiers per check. From record.json: the scored amb1 and outcome metrics.
 
@@ -68,16 +68,21 @@ def planning_slice(transcript: pathlib.Path) -> dict:
         if end_index is not None:
             break
     seen, plan_usage, all_usage = set(), {k: 0 for k in WEIGHTS}, {k: 0 for k in WEIGHTS}
-    plan_calls = all_calls = plan_chars = all_chars = 0
+    plan_calls = all_calls = 0
+    delta_out: dict = {}
+    for e in events:
+        ev = e.get("event") or {}
+        if e.get("type") == "stream_event" and ev.get("type") == "message_delta":
+            mid = e.get("api_message_id")
+            delta_out[mid] = (ev.get("usage") or {}).get("output_tokens", 0) or 0
+    plan_ids: set = set()
     for i, e in enumerate(events):
         if e.get("type") != "assistant":
             continue
         in_plan = end_index is not None and i < end_index
-        chars = sum(len(json.dumps(c.get("input", ""))) + len(c.get("text", "")) + len(c.get("thinking", ""))
-                    for c in e["message"].get("content", []))
-        all_chars += chars
-        plan_chars += chars if in_plan else 0
         mid = e["message"].get("id")
+        if in_plan:
+            plan_ids.add(mid)
         if mid in seen:
             continue
         seen.add(mid)
@@ -89,16 +94,15 @@ def planning_slice(transcript: pathlib.Path) -> dict:
         plan_calls += in_plan
     result = next((e for e in reversed(events) if e.get("type") == "result"), {})
     total_cost = result.get("total_cost_usd")
-    real_out = (result.get("usage") or {}).get("output_tokens", 0) or 0
-    all_usage["output_tokens"] = real_out
-    plan_usage["output_tokens"] = round(real_out * plan_chars / all_chars) if all_chars else 0
+    all_usage["output_tokens"] = (result.get("usage") or {}).get("output_tokens", 0) or sum(delta_out.values())
+    plan_usage["output_tokens"] = sum(delta_out.get(m, 0) for m in plan_ids)
     share = _weighted(plan_usage) / _weighted(all_usage) if _weighted(all_usage) else None
     return {
         "froze": end_index is not None,
         "plan_api_calls": plan_calls if end_index is not None else None,
         "all_api_calls": all_calls,
         "plan_input_tokens": sum(plan_usage[k] for k in INPUT_SIDE) if end_index is not None else None,
-        "plan_output_tokens_est": plan_usage["output_tokens"] if end_index is not None else None,
+        "plan_output_tokens": plan_usage["output_tokens"] if end_index is not None else None,
         "plan_cost_share_est": share if end_index is not None else None,
         "plan_cost_usd_est": (share * total_cost) if (end_index is not None and total_cost) else None,
         "total_cost_usd": total_cost,
@@ -171,7 +175,7 @@ def _mean(vals):
     return f"{m:.3g} ± {sd:.2g} (n={len(vals)})"
 
 
-METRICS = ("plan_api_calls", "plan_input_tokens", "plan_output_tokens_est", "plan_cost_usd_est",
+METRICS = ("plan_api_calls", "plan_input_tokens", "plan_output_tokens", "plan_cost_usd_est",
            "plan_cost_share_est",
            "rules", "assumptions", "checks", "rule_coverage", "falsifier_rate",
            "ambiguity_surface_rate", "oracle_pass_rate", "requirement_coverage",

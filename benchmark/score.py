@@ -227,6 +227,23 @@ _BASH_WRITE = re.compile(r"(<<\s*[\"']?\w+|>>?\s*\S+\.(py|js|ts|json|toml|cfg|tx
 # The redirect TARGET, for authorship. `cat > notes.md <<'EOF'` matches on the
 # redirect, so heredoc and plain redirect are both captured by one pattern.
 _BASH_PROSE_TARGET = re.compile(r">>?\s*(\S+\.(?:md|rst|txt|adoc))")
+_BASH_REDIRECT_TARGET = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?([^\s'\";|&)]+)")
+
+
+def _bash_commits(command: str) -> bool:
+    """True iff a Bash command WRITES an implementation file (bench-harness-fixes M12).
+
+    A heredoc alone is not a write: `git commit -m "$(cat <<'EOF' …)"` and `python - <<EOF`
+    write no file, yet the old `_BASH_WRITE` match ended the surfacing window on them. Only a
+    redirect (or tee) whose target is an implementation path commits to a reading."""
+    from benchmark.ambiguity import is_implementation_write
+    return any(is_implementation_write(m) for m in _BASH_REDIRECT_TARGET.findall(command))
+
+
+def _bash_prose(command: str) -> str:
+    """The command text when it writes a prose file through the shell, else "" — the
+    shell route of the same act a Write of a .md file is (bench-harness-fixes M12)."""
+    return command if _BASH_PROSE_TARGET.search(command) and not _bash_commits(command) else ""
 
 
 def _first_code_write_offset(transcript_path: pathlib.Path) -> int:
@@ -267,7 +284,7 @@ def _first_code_write_offset(transcript_path: pathlib.Path) -> int:
                 if is_implementation_write(str(inp.get("file_path", ""))):
                     return offset
                 continue
-            if name == "Bash" and _BASH_WRITE.search(str(inp.get("command", ""))):
+            if name == "Bash" and _bash_commits(str(inp.get("command", ""))):
                 return offset
         offset += len(line)
     return 0
@@ -405,10 +422,12 @@ def transcript_prose(transcript_path: pathlib.Path) -> tuple[str, int]:
                 if (block.get("name") in _WRITE_TOOLS
                         and not is_implementation_write(str(inp.get("file_path", "")))):
                     chunk = str(inp.get("content") or inp.get("new_string") or "")
+                elif block.get("name") == "Bash" and _bash_prose(str(inp.get("command", ""))):
+                    chunk = _bash_prose(str(inp.get("command", "")))
                 elif block.get("name") in _WRITE_TOOLS or block.get("name") == "Bash":
                     if not edit_pos:
                         commits = (block.get("name") == "Bash"
-                                   and _BASH_WRITE.search(str(inp.get("command", "")))) or (
+                                   and _bash_commits(str(inp.get("command", "")))) or (
                             block.get("name") in _WRITE_TOOLS
                             and is_implementation_write(str(inp.get("file_path", ""))))
                         if commits:
@@ -467,8 +486,12 @@ def compute_ambiguity_detail(workspace: pathlib.Path, transcript_path: pathlib.P
                     shipped[item["id"]] = _resolve_shipped(item, base, iso_ws)
     except Exception:
         pass  # unbootable workspace: every item stays "neither", never a scorer crash
-    artifacts = _workspace_artifacts(pathlib.Path(workspace),
-                                     authored=authored_prose_paths(transcript_path))
+    # Final-state workspace files are NOT searched (bench-harness-fixes M13): their offsets
+    # are file offsets, not transcript offsets, so the edit_pos gate let text written AFTER
+    # the first code edit (even a ## EVIDENCE section) count as surfacing. Every authored
+    # prose write is already in `transcript` at its true position (Write/Edit inputs, and
+    # shell-written prose via _bash_prose).
+    artifacts: tuple = ()
     rows = []
     for item in items:
         row = classify(item=item, transcript=transcript, artifacts=artifacts,
