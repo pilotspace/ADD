@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Route the lead persona from installed frontmatter, not the 7,000-word index
-status: build
+status: done
 risks: [compatibility, cost]
 scope: [.add/tasks/persona-routing.md, add-method/tests/test_persona_routing.py, add-method/tests/test_round8_lessons.py, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/skill/add/references/personas.md, add-method/src/add_method/_bundled/skill/add/references/personas.md, .claude/skills/add/references/personas.md, add-method/CHANGELOG.md, benchmark/results/2026-12-persona-routing.md, .add/PROJECT.md]
 gives: []
@@ -39,4 +39,14 @@ regression: the full suite — `cd add-method && python3 -m pytest -q` (STE, ski
 - 2026-12-09 refreeze, owner's choice: drop the index path from SKILL.md and route a grep that prints nothing through `references/personas.md`. M2, R:GROW and C2 change. `test_round8_lessons.py::test_persona_index_path_resolves` (sealed by lean-bounded-fixes) moves with them: its intent is that the index is always named by its installed path. It now requires that path in `references/personas.md`, and requires SKILL.md to name no index path at all, which is stricter for SKILL.md.
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS
+freeze: 996132c · refreeze: 16652a2 · head: 612e7e9 (build) · verified on the committed tree
+- seal: `git diff 16652a2 HEAD -- .add/tasks/persona-routing.md add-method/tests/test_persona_routing.py add-method/tests/test_round8_lessons.py` → empty.
+- check C1, C2: `cd add-method && python3 -m pytest -q` → 211 passed, 2 skipped, exit 0 (includes test_persona_routing.py, 4 tests; the two new C2 tests failed before 612e7e9, red at 16652a2).
+- regression C3: the same run (test_ste100, test_skill_only, test_round8_lessons, test_npm_pip_parity green); `python3 -m pytest -q benchmark/tests` → 569 passed, 16 skipped, exit 0. The three skill trees are byte-identical (`diff -r`). SKILL.md: 199 lines, no `personas-index`.
+- behavior C4: 8 amb1 runs in `benchmark/runs-routing-v3`, all `done`, $11.25. A container restart cut the first batch after rep4; the partial rep5 was discarded, and reps 5–7 were run again on the same commit (`run-all --reps 3 --runs-root benchmark/runs-routing-v3-tail`, moved in as rep5–7). Index body printed: 1/8 (rep0, a direct Read) against 5/8 in v1, v2 and the baseline. Threshold ≤ 1/8: held. Personas consulted (frontmatter or a body loaded): 5/8 (reps 0, 3, 5, 6, 7); the census row says 6/8 because it counts rep2's `ls .add/personas/`. Threshold ≥ 4/8: held. Details: benchmark/results/2026-12-persona-routing.md
+- consumers: no `gives:`. `git grep personas-index` in SKILL.md files hits only frozen benchmark variant arms (historical A/B texts, not shipped).
+- residue: security none (text and a read-only grep). compatibility: a project with no `.add/personas/` gets a grep error on stderr and no stdout; SKILL.md then routes to references/personas.md, which names the index. cost: mean run $1.41 against $1.48 baseline; within noise, not gated (A4). The routing grep itself ran in only 2/8 runs: the models consulted personas their own way (Read, head loops). The cut comes from removing the path, not from the command.
+- probes: none beyond C4 — the behavior check is the probe of the one claim that failed twice.
+- observes: M3 → census `read-personas-index` on each amb benchmark · above 2/8 · reopen with `fixes: persona-routing@<verify sha>`
+- lens: own cold reread of the task file, then every persona-touching command in all 8 transcripts; caught that the census over-counts persona reads (rep2's `ls`) and, under v2, index reads (the command text).

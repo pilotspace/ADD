@@ -1,10 +1,11 @@
-# Persona routing — two builds, 8 amb1 runs each
+# Persona routing — three builds, 8 amb1 runs each
 
 Task: `.add/tasks/persona-routing.md` (freeze `996132c`). Date: 2026-12-07.
 
-**Bottom line: the routing change made runs consult installed personas more often (2/8 → 5/8 in
-both runs), but it did not stop index reads. The index body was printed in 5/8 runs under each
-build, the same as the 5/8 baseline. Check C4 (index ≤ 1/8) fails, so the task stays open.**
+**Bottom line: the third build passes. Once SKILL.md stopped naming the index path, the index was
+printed in 1/8 runs (5/8 before), and installed personas were consulted in 5/8 (2/8 before).
+Builds v1 and v2 kept the path in SKILL.md behind a condition, and the model read it at orient in
+5/8 runs either way.**
 
 ## Setup
 
@@ -14,16 +15,20 @@ build, the same as the 5/8 baseline. Check C4 (index ≤ 1/8) fails, so the task
 - v2 (`benchmark/runs-evidence`, after `94c32be`): one command,
   `grep … .add/personas/*.md || cat .add/personas-index/use-when.md`. This run also measured task
   evidence-inline. Cost $11.89.
-- All 16 runs completed (`status: done`).
+- v3 (`benchmark/runs-routing-v3`, after refreeze `16652a2` and build `612e7e9`): SKILL.md names no
+  index path; a grep that prints nothing routes through `references/personas.md`. Cost $11.25. A
+  container restart cut the first batch after rep4; reps 5–7 were run again on the same commit.
+- All 24 runs completed (`status: done`).
 
 ## Results
 
-| measure | baseline (ste) | v1 | v2 |
-|---|---|---|---|
-| index body printed (direct count, below) | 5/8 | 5/8 | 5/8 |
-| census `read-personas-index` | 5/8 | 5/8 | 7/8 |
-| census `read-personas` | 2/8 | 5/8 | 5/8 |
-| mean cost per run | $1.48 | $1.43 | $1.49 |
+| measure | baseline (ste) | v1 | v2 | v3 |
+|---|---|---|---|---|
+| index body printed (direct count, below) | 5/8 | 5/8 | 5/8 | **1/8** |
+| census `read-personas-index` | 5/8 | 5/8 | 7/8 | 1/8 |
+| census `read-personas` | 2/8 | 5/8 | 5/8 | 6/8 |
+| personas consulted (a body or frontmatter loaded) | 2/8 | 5/8 | 5/8 | 5/8 |
+| mean cost per run | $1.48 | $1.43 | $1.49 | $1.41 |
 
 The census row `read-personas-index` matches the path in a command's text. Under v2 the routing
 command itself names the index path, so the census counts every routing grep as an index read
@@ -39,10 +44,12 @@ all. It ran `cat .add/personas-index/use-when.md` itself during orient (reps 1, 
 reps 2 and 3 it also ran the grep afterwards. So any concrete index path in SKILL.md is read as
 "open this file", whatever condition surrounds it.
 
-## What would close it (not done; owner's call)
+## v3: what closed it
 
-1. Drop the index path from SKILL.md. Keep it only in `references/personas.md`. This needs a
-   `refreeze`: `test_round8_lessons` and C2 pin the literal path in SKILL.md.
-2. Or make the installer skip `.add/personas-index/` when personas are installed. Out of this
-   task's scope.
-3. Or accept the result: the index read rate is unchanged, but persona use rose 2/8 → 5/8.
+The owner chose to drop the index path from SKILL.md (refreeze `16652a2`). The one v3 run that
+printed the index (rep0) opened it by its full path with a direct Read, with no routing command
+before it. The routing grep itself ran in only 2/8 v3 runs: the other runs consulted personas with
+their own Read or `head` loop. So the gain comes from removing the path, not from the command.
+The census row `read-personas` counts a bare `ls .add/personas/` (rep2), so it reads 6/8 where 5/8
+runs loaded a persona. Mean cost per run did not move beyond noise; n = 8 cannot show the ~70k
+tokens saved per avoided index read as a dollar change.
