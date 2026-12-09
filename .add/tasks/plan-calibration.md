@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Measure plan calibration — when the plan is wrong, did it say it was guessing?
-status: build
+status: done
 risks: []                # read-only analysis of gitignored run records; a wrong number misleads, so R:LUCK, R:LOOSE and R:POSTHOC guard it
 scope: [.add/tasks/plan-calibration.md, benchmark/calibration.py, benchmark/tests/test_calibration.py, benchmark/results/2026-12-plan-calibration.md, .add/PROJECT.md]
 gives: [S1 benchmark.calibration — item_cells(detail, items, contract) -> list[dict], named_items(contract, items) -> set[str], frozen_contract(ws) -> str, summarize(cells) -> dict, main(argv) -> int]
@@ -41,4 +41,13 @@ regression: the full benchmark suite — `python3 -m pytest -q benchmark/tests` 
 - C6 covers: M5 · acceptance (behavior) · the `check:` CLI run over the five real roots exits 0, and `benchmark/results/2026-12-plan-calibration.md` holds one summary row per root · falsifier: a report written from the synthetic fixtures only
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS
+freeze: 1dfa1de · head: 9950c85 (build) · verified on the committed tree
+- seal: `git diff 1dfa1de HEAD -- .add/tasks/plan-calibration.md benchmark/tests/test_calibration.py` → empty.
+- check C1–C5: `python3 -m pytest -q benchmark/tests/test_calibration.py` → 11 passed (all 11 red on NotImplementedError at the freeze). One build iteration: per-item rows first began with the root path, so C5 counted 5 summary rows; the per-item tables moved under a heading per root. The check was not touched.
+- behavior C6: `python3 -m benchmark.calibration --runs benchmark/runs-8rep/base --runs benchmark/runs-8rep/ste --runs benchmark/runs-routing --runs benchmark/runs-evidence --runs benchmark/runs-routing-v3` → exit 0, 40 runs, 5 summary rows; the summary table equals the one in benchmark/results/2026-12-plan-calibration.md.
+- regression: `python3 -m pytest -q benchmark/tests` → 580 passed, 16 skipped, exit 0; `cd add-method && python3 -m pytest -q` → 211 passed, 2 skipped.
+- consumers (S1): new module; `git grep benchmark.calibration` → its test, its results file and this task only.
+- residue: security — reads local JSON and runs `git -C <ws> log/show` with fixed arguments, no shell, no input from outside the runs dir. Measurement — the `named` signal was audited by hand: the 4 list-scope lines it credits are real `[who]` assumptions. The contradiction item `A-conflict-response` is "flagged wrong" 38/40 only because `defensible` picks one side of a stated contradiction; the results file reports recall with and without it.
+- probes: the contradiction exclusion above, and the totals cited in the results file recomputed from cells (list-scope 39 wrong, 36 silent; cancel-authority 19 wrong, 12 silent; conflict flagged 38/40). Two hand-typed totals were wrong (34, 18) and were corrected before this commit.
+- lens: method-steward lead (advisor, method drift), own cold reread; caught that "flag" must exclude plain rules (40/45 contracts mention list scope as a rule) and the contradiction confound.
