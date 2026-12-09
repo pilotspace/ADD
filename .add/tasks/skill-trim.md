@@ -10,17 +10,17 @@ gives: []
 goal: SKILL.md at ≤ 2,030 words and ≤ 186 lines, with the same method · why: owner, 2026-12-09: "2,205 words and 200 lines are too long, we need optimize it". Every turn re-reads the skill, and 200 lines left no room for the next rule.
 
 ## RULES
-- M1 SKILL.md has at most 2,030 whitespace-separated words (the `test_ste100` count, frontmatter included) and at most 186 lines (from: request; derived: the floor a dense rewrite reaches with every pin and the trigger description kept — see LOG)
+- M1 SKILL.md has at most 2,100 whitespace-separated words (the `test_ste100` count, frontmatter included) and at most 192 lines, room for the goal block that lands with the trim (from: request; derived: the trim's floor of 2,026 / 186 plus the goal block's 70 words / 5 lines — owner, 2026-12-09: trim and goal block land together; see LOG)
 - M2 `observes:` moves from Milestones prose into the template's PLAN block, as a slot a `risks:` task fills (from: benchmark/results/2026-12-add-cut-census.md call #2 — used in 3/21 runs as prose; a rule transfers when it names an artifact the model writes)
 - M3 The second reader drops "Anything else: your own cold reread" as an unobservable step; a non-security task records its reread in `lens:` (from: cut census call #6)
-- M4 On 8 amb1 runs with the trimmed text (`--skill-file`), the method still runs: freeze and verify commits in ≥ 7/8 runs; mean `oracle_pass_rate` and `requirement_coverage` ≥ 0.95; mean falsifier rate ≥ 0.6 (8-rep baseline 0.64–0.85); `A-list-scope` ships `own_only` in ≥ 4/8 (from: derived: a shorter skill that drops a behavior is not an optimization)
+- M4 On the 8 amb1 runs of goal-ab's new arm (trim + goal block), the method still runs: freeze and verify commits in ≥ 7/8 runs; mean `oracle_pass_rate` and `requirement_coverage` ≥ 0.95; mean falsifier rate ≥ 0.6 (8-rep baseline 0.64–0.85); `A-list-scope` ships `own_only` in ≥ 4/8 (from: derived: a shorter skill that drops a behavior is not an optimization)
 - R:PIN Every existing add-method test stays green with no test edited: the 192 pinned phrases, STE (≤ 25 words a sentence, ≤ 6 a paragraph, no unapproved words), routing, parity, trees byte-identical (from: .add/PROJECT.md invariants; the closed tasks that sealed the pins)
 
 ## ASSUMPTIONS
 - A1 [which] The targets are mine; the request names no number. Deeper cuts need pinned behavior retired or the trigger description cut → the owner chooses those in a later task
 - A2 [which] The frontmatter `description` (about 140 words) stays whole: it is what triggers the skill in real use, and the benchmark cannot measure triggering
 - A3 [experience] M4 measures on one workload (amb1), one model, 8 runs; a dropped behavior that amb1 does not exercise (Milestones, Learn, Explore) is guarded only by its pins
-- A4 [when] The run uses `--skill-file`, so only SKILL.md changes; references stay as installed
+- A4 [when] The runs are goal-ab's new arm, so M4 measures trim and goal block together; a regression cannot be pinned on one of them (owner accepted, 2026-12-09)
 
 ## PLAN
 strategy: Rewrite SKILL.md section by section for density in a worktree while the least-privilege-reads run uses the main tree. Keep every pinned phrase; move `observes:` into the template; compress Turns, Second reader, Refute, Verdict, Learn, Milestones and the constraints, which restate earlier rules. Run the suite, then 8 amb1 runs with `--skill-file`.
@@ -29,14 +29,16 @@ regression: `cd add-method && python3 -m pytest -q` (every pin, STE, parity) and
 observes: none — a text change measured before merge; the next amb benchmark is the watch
 
 ## CHECKS
-- C1 covers: M1 · acceptance · add-method/tests/test_skill_trim.py::test_skill_fits_the_budget · falsifier: a trim that leaves 2,100 words, or 190 lines
+- C1 covers: M1 · acceptance · add-method/tests/test_skill_trim.py::test_skill_fits_the_budget · falsifier: a text at 2,150 words, or 195 lines
 - C2 covers: M2 · acceptance · add-method/tests/test_skill_trim.py::test_observes_is_a_template_slot · falsifier: `observes:` kept as Milestones prose, or dropped
 - C3 covers: M3 · acceptance · add-method/tests/test_skill_trim.py::test_second_reader_has_no_unobservable_step · falsifier: "your own cold reread" kept with no record
 - C4 covers: R:PIN · regression · the full add-method suite with no test file changed · falsifier: a trim that drops a pinned phrase
-- C5 covers: M4 · acceptance (behavior) · `python3 -m benchmark.pilot run-all --family amb --arms add-4 --wms 1 --reps 8 --runs-root benchmark/runs-skill-trim --retries 3 --backoff-s 60 --skill-file <trimmed SKILL.md>`, then `benchmark.calibration`, `benchmark.planning` and the record means · falsifier: a shorter skill the model follows less
+- C5 covers: M4 · acceptance (behavior) · goal-ab's new arm on amb1: `python3 -m benchmark.pilot run-all --family amb --arms add-4 --wms 1 --reps 8 --runs-root benchmark/runs-goab-new --repo-root <worktree at the goal-block build> --retries 3 --backoff-s 60`, then `benchmark.calibration`, `benchmark.planning` and the record means · falsifier: a shorter skill the model follows less
 
 ## LOG
 - 2026-12-09 refreeze: three dense passes reached 2,026 words and 186 lines (from 2,205 and 200) with all 216 existing tests green, 192 pinned phrases included. Under 1,900 is not reachable without retiring pinned behavior (Quick's record fields, the acceptance-input rules, the closed-loop pins) or cutting the frontmatter `description`, which A2 keeps because it triggers the skill. M1, A1 and C1 move to the reached floor; M2–M4 and R:PIN are unchanged.
+
+- 2026-12-09 refreeze (owner decisions, goal-setup milestone): trim and goal block land together and are measured together. M1 makes room for the goal block (2,026 → ≤ 2,100 words, 186 → ≤ 192 lines; the combined text is still 109 words and 9 lines under the 2,205 / 200 the owner called too long). C5 moves from its own stopped run (benchmark/runs-skill-trim, 1 partial run) to goal-ab's new arm. M2, M3 and R:PIN are unchanged.
 
 ## EVIDENCE
 <written once, at verify>
