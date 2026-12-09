@@ -1,6 +1,5 @@
 """goal-ab: the decision rule sealed before the runs (.add/tasks/goal-ab.md)"""
 import json
-import pathlib
 import subprocess
 
 from benchmark import goal_ab

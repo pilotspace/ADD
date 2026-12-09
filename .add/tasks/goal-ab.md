@@ -40,5 +40,8 @@ strategy: seal goal_ab.decide with fixture tests now; start the six streams from
 - C2 covers: M3, M5 · benchmark/tests/test_goal_ab.py::test_summarize_and_report · falsifier: a summary that pools workloads for oracle, or drops the goal texts
 - C3 covers: M1, M2 · the 48 runs exist with records, then the report command exits 0 · falsifier: an arm installed from the main tree, or fewer runs reported as complete
 
+## LOG
+- 2026-12-09 refreeze: removed an unused `import pathlib` from test_goal_ab.py (bot review). Import-only; no rule, threshold or assertion changed; sealed before any run finished.
+
 ## EVIDENCE
 <written once, at verify>
