@@ -1,6 +1,5 @@
 """plan-calibration: when the plan is wrong, did it say it was guessing? (.add/tasks/plan-calibration.md)"""
 import json
-import pathlib
 import subprocess
 
 import pytest

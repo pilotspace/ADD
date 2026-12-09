@@ -142,9 +142,9 @@ def _fmt(v) -> str:
 
 
 def render(results: list[tuple[pathlib.Path, list[dict], int]]) -> str:
-    out = ["## Summary (one row per runs root, never pooled)", "",
-           "| runs root | runs | resolved items | wrong | silent wrong | flagged wrong "
-           "| silent_wrong_rate | flag_recall_on_wrong | surfaced-only recall |",
+    header = ("| runs root | runs | resolved items | wrong | silent wrong | flagged wrong "
+              "| silent_wrong_rate | flag_recall_on_wrong | surfaced-only recall |")
+    out = ["## Summary (one row per runs root, never pooled)", "", header,
            "|---|---|---|---|---|---|---|---|---|"]
     for root, cells, runs in results:
         s = summarize(cells)
