@@ -52,6 +52,8 @@ fixes: session-store@8be0d44            # only on a successor to an escaped defe
 ## CARD
 goal: expired sessions are refused
 why: support saw week-old sessions still acting after password resets
+out: refresh tokens → task session-refresh; an admin revoke screen → owner decides
+done-when: C2, C3 (the refusals)
 
 ## RULES
 - M1 a session within its lifetime is accepted (from: request)

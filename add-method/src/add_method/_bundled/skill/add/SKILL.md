@@ -76,7 +76,10 @@ scope: [<paths you may touch>]
 gives: [S1 <a surface other code will depend on>]
 ---
 ## CARD
-goal: <one line> · why: <one line>
+goal: <one outcome, true when done>
+why: <the need it serves>
+out: <what the request leaves for later → where it goes> | none — <why>
+done-when: <check ids, or a measured threshold>
 ## RULES
 - M1 <what it must do> (from: request | <file> | <spec> | derived: <why>)
 - R:<CODE> <what it must refuse> (from: …)
@@ -91,6 +94,8 @@ observes: <rule> → <signal> · <threshold> · <action>   # a shipped risks: ta
 <written once, at verify>
 ```
 
+- **CARD** — `goal:` is one outcome, true when done; two outcomes are two tasks. `out:` names what
+  the request leaves for later; build none of it. Each `done-when:` item is a check id or a threshold.
 - **RULES** — what you were told or what code and specs require, with its source; an inferred rule is `derived:`.
 - **ASSUMPTIONS** — every real silence you had to fill, one per line; a dimension the request settles
   gets no line. `- none — <why>` is valid. Sweep each public surface on six dims: *who* may act or see ·
@@ -120,9 +125,9 @@ other work: record the reread in `lens:`.
 
 1. **Never edit a sealed check or the contract to get green.**
 2. **Never move a `gives:` surface silently.** Internals are free.
-3. **Stay inside `scope:`.** Needing another path means the plan was wrong.
+3. **Stay inside `scope:`, and out of `out:`.** Needing more means the plan was wrong.
 
-Contract wrong (a rule, check, scope or risk)? Edit the task file and checks, note why under `## LOG`,
+Contract wrong (a goal, rule, check, scope or risk)? Edit the task file and checks, note why under `## LOG`,
 commit `refreeze(<slug>): <why>`. Other tests are yours to change.
 
 ### 3 · Verify — trust evidence, not the diff
@@ -139,7 +144,7 @@ commit `refreeze(<slug>): <why>`. Other tests are yours to change.
    output. A break sends you back to Build or to a refreeze. Other tasks: `probes: none — <why>`, or yours.
 6. **Verdict** — one, in `## EVIDENCE`: freeze and head sha, commands, exit codes, counts, consumers,
    residue, probes, `lens:` (who looked, what they caught; or `none — why`).
-   - `PASS` — seal intact, fresh green, consumers green, residue clean. PASS means every declared
+   - `PASS` — seal intact, fresh green, consumers green, residue clean, each `done-when:` answered. PASS means every declared
      check held on this exact commit — not that the code is right in production.
    - `RISK-ACCEPTED` — a known non-security risk, with reason and owner.
    - `HARD-STOP` — a security finding, or a green you cannot honestly trust. It stays open and leads
