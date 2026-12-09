@@ -3,10 +3,7 @@ import pathlib
 import subprocess
 import sys
 
-import pytest
-
 from benchmark import score
-from benchmark.workload._oracle_lib import running_app
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 PROMPT = REPO / "benchmark" / "workload" / "goal1" / "PROMPT.md"

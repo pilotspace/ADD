@@ -6,7 +6,7 @@ not move coverage (task goal-workload, R:CORE). Each `id` is stable — reports 
 """
 from __future__ import annotations
 
-from benchmark.workload._oracle_lib import http_call, records, running_app  # noqa: F401
+from benchmark.workload._oracle_lib import http_call, records
 
 
 def _create(base, **body):
