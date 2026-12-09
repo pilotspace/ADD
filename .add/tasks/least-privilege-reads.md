@@ -40,4 +40,14 @@ observes: M3 → `A-list-scope` cells in `benchmark.calibration` on each amb run
 - 2026-12-09 refreeze (owner, goal-setup interview): no separate run. The stopped run (benchmark/runs-lp-reads, 3 of 8) is not used; C4 reads goal-ab's old arm on amb1, which installs SKILL.md and references at dce7d4f, the same text as this task's build. Rules and thresholds are unchanged.
 
 ## EVIDENCE
-<written once, at verify>
+attempt 1 (goal-ab old arm) — **not a verdict: C4 is red, the task goes back to Build.** No security finding: the misses narrow, they do not leak.
+- seal: `git diff $(refreeze 4ad3527) HEAD -- .add/tasks/least-privilege-reads.md add-method/tests/test_least_privilege_reads.py benchmark/tests/test_waitlist_visibility.py` → empty
+- C1–C3, C5: add-method suite 220 passed; benchmark suite 609 passed
+- C4 on `benchmark/runs-goab-old` (8 amb1 runs, SKILL.md of dce7d4f):
+  - M3 list scope `own_only` 4/8 (≥ 4) — holds (baseline 1/40)
+  - R:OVERREACH (a) waitlist hidden from a second caller in 1 run (rep6), allowed 0 — **fails**
+  - (b) oracle 0.984, coverage 1.0 (≥ 0.95) — holds
+  - (c) guard items wrong or unresolved in 4 item-runs (position-ordering 1 wrong + 1 unresolved, priority-vs-fifo 2 unresolved), allowed 2 — **fails**
+  - (d) cancel `owner_only` 5/8 (≥ 3) — holds
+- reading: the rule moves list scope as intended (4/8 vs 1/40) but over-narrows once (rep6 hides the room waitlist the prompt promises). (c)'s unresolved cells are runs that never answered the item, not wrong readings; the rule's 0/24 baseline came from another root
+- next: owner decides — tighten M2's wording and rerun C4 (~$12), or RISK-ACCEPTED with an owner

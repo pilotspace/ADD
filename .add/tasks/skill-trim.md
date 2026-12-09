@@ -41,4 +41,13 @@ observes: none — a text change measured before merge; the next amb benchmark i
 - 2026-12-09 refreeze (owner decisions, goal-setup milestone): trim and goal block land together and are measured together. M1 makes room for the goal block (2,026 → ≤ 2,100 words, 186 → ≤ 192 lines; the combined text is still 109 words and 9 lines under the 2,205 / 200 the owner called too long). C5 moves from its own stopped run (benchmark/runs-skill-trim, 1 partial run) to goal-ab's new arm. M2, M3 and R:PIN are unchanged.
 
 ## EVIDENCE
-<written once, at verify>
+attempt 1 (goal-ab new arm) — **not a verdict: C5 is red, the task goes back to Build.**
+- seal: refreeze d6a4ae8; task file and `add-method/tests/test_skill_trim.py` unchanged since
+- C1–C4: add-method suite 220 passed, 2 skipped (budget: SKILL.md 2,096 words, 191 lines ≤ 2,100 / 192)
+- C5 on `benchmark/runs-goab-new` (8 amb1 runs, SKILL.md of ef4511a = trim + goal block):
+  - freeze and verify commits 8/8 (≥ 7) — holds
+  - oracle 0.891, coverage 0.875 (≥ 0.95) — **fails**
+  - falsifier rate 0.774 (≥ 0.6) — holds
+  - list scope `own_only` 2/8 (≥ 4) — **fails** (old arm, same least-privilege sentence: 4/8)
+- reading: per A4, trim and goal block are measured together and the miss cannot be pinned on either. Two of the four amb1 misses are timestamp-offset defects, two are the caller-echo meter (benchmark/results/2026-12-goal-ab.md)
+- next: owner decides — see the goal-setup milestone

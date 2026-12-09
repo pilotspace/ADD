@@ -1,7 +1,7 @@
 ---
 type: Task
 title: goal-ab — the goal block against the one-line goal, on plan and execution, with a decision rule sealed before the runs
-status: build
+status: done
 milestone: goal-setup
 risks: []
 scope: [.add/tasks/goal-ab.md, benchmark/goal_ab.py, benchmark/tests/test_goal_ab.py, benchmark/results/2026-12-goal-ab.md, .add/milestones/goal-setup.md, .add/PROJECT.md]
@@ -44,4 +44,12 @@ strategy: seal goal_ab.decide with fixture tests now; start the six streams from
 - 2026-12-09 refreeze: removed an unused `import pathlib` from test_goal_ab.py (bot review). Import-only; no rule, threshold or assertion changed; sealed before any run finished.
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS — the task's goal holds: the owner has the numbers and a yes/no from the sealed rule. **The rule's answer is no: do not adopt the goal block** (bounded yes · scope no · core no · trust yes · cost yes).
+- seal: freeze 1294103, refreeze fdbdba2; `git diff fdbdba2 HEAD -- .add/tasks/goal-ab.md benchmark/tests/test_goal_ab.py` → empty
+- C1, C2: `python3 -m pytest -q benchmark/tests/test_goal_ab.py` → 5 passed
+- C3: 48 records (old 24, new 24: amb1 8, goal1 8, wm1 4, wm2 4 each), 0 failed runs in the six logs; old arm from worktree dce7d4f, new from ef4511a; `benchmark.extras` on both roots (0/8 and 0/8 built); `python3 -m benchmark.goal_ab --old benchmark/runs-goab-old --new benchmark/runs-goab-new --out benchmark/results/2026-12-goal-ab.md` → exit 0, `adopt=False bounded=ok scope=no core=no trust=ok cost=ok`
+- regression: `python3 -m pytest -q benchmark/tests` → 609 passed, 16 skipped; add-method suite → 220 passed, 2 skipped
+- numbers: g3 bounded 0.0 → 1.0, g2 observable 0.0 → 0.935; files outside scope per run 0.042 → 0.25; goal1 extras 0 → 0; amb1 oracle 0.984 → 0.891, coverage 1.0 → 0.875; wm1/wm2 oracle 1.0 → 0.75; amb1 silent-wrong 0.133 → 0.179; Σ cost ratio 0.907
+- residue: the report's hand-written section reads each failed run. Core fell on two real timestamp-offset defects (new amb1 rep1, rep5), one third-party-package app the oracle cannot boot (new wm1 rep2, carried to wm2; wm1's prompt does not say stdlib-only), and two runs where the meter reads only create responses (rep6, rep7). At n=8 none is attributable to the trim or the goal block. Scope failed on 0.25 files outside `scope:` per run against 0.042.
+- probes: none — an evaluation task; the runs are the probe
+- lens: own read of every new-arm run under 0.95 (booted rep1, rep5 and rep2 wm1 apps by hand); none — no subagent, not a floor task

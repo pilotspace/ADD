@@ -1,7 +1,7 @@
 ---
 type: Milestone
 title: Goal setup — a task goal with limits and a done signal, judged against the old one on plan and execution
-status: active
+status: done
 ---
 ## CARD
 goal: every ADD task states an outcome, its limits and how done is seen, and the owner can see, with numbers, what that changes in the plan and the execution compared with the one-line goal · why: owner, 2026-12-09: "a task's goal and its limits are very important for focus, efficiency and results; define a method to improve goal setup and evaluate the consequences of the new and old goal for the whole plan and execution". Baseline (tasks/goal-baseline.md): 41/48 benchmark goals describe a deliverable, 1/48 says how done is seen, 2/48 state a limit.
@@ -60,14 +60,17 @@ done-when: <the evidence that shows the goal: check ids, a metric and threshold,
 
 ## EXIT
 - [x] Baseline of today's goals and what existing data can and cannot show — evidence: tasks/goal-baseline.md
-- [ ] Goal metrics computed by the harness and re-scored on existing runs — evidence:
-- [ ] A scope-sensitive workload with an oracle that detects extras — evidence:
-- [ ] The goal block in SKILL.md and references/format.md, inside the word and line budgets — evidence:
-- [ ] A/B of old against new on the workloads above, with the decision rule applied — evidence:
+- [x] Goal metrics computed by the harness and re-scored on existing runs — evidence: tasks/goal-metrics.md (verify f22120d), benchmark/results/2026-12-goal-metrics-baseline.md
+- [x] A scope-sensitive workload with an oracle that detects extras — evidence: tasks/goal-workload.md (verify 8c23ddb)
+- [x] The goal block in SKILL.md and references/format.md, inside the word and line budgets — evidence: tasks/goal-block.md (verify ef4511a; 2,096 words, 191 lines)
+- [x] A/B of old against new on the workloads above, with the decision rule applied — evidence: tasks/goal-ab.md, benchmark/results/2026-12-goal-ab.md — **rule says do not adopt** (scope and core fail)
 
 ## TASKS
 1. goal-baseline (Explore) — done, PASS
 2. goal-metrics (Task, $0) — done, PASS: benchmark/goal_metrics.py; baseline on 38 amb1 runs: G2 observable 0.0, G3 bounded 0.0, G4 single 0.0–0.25, G1 outcome 0.25–0.40
 3. goal-workload (Task, $0) — done, PASS: benchmark/workload/goal1 (release-1 oracle, 12-row checklist) + benchmark.extras (4 release-2 items); --family goal
-4. goal-block (Task) — SKILL.md CARD and goal rules, built on the skill-trim branch; trim + goal land together
-5. goal-ab (Task, about $50–75 for 3 workloads × 2 arms × 8 runs) — approved; its amb1 runs also verify least-privilege-reads and skill-trim
+4. goal-block (Task) — done, PASS (ef4511a): CARD goal / why / out / done-when; trim + goal landed together (merge 2b1b363)
+5. goal-ab (Task) — done, PASS: 48 runs, ~$63; decision **no** — bounded, trust, cost hold; scope (outside files 0.042 → 0.25 per run) and core (amb1 coverage 1.0 → 0.875, wm 1.0 → 0.75) fail. Same runs: least-privilege-reads C4 red (waitlist hidden 1/8, guard items 4 > 2), skill-trim C5 red (coverage 0.875, list own_only 2/8); both back to Build
+
+## OUTCOME
+EXIT met; the answer is no. The branch still carries trim + goal block in SKILL.md (owner chose to land them together, DECISIONS). What ships is the owner's call: revert SKILL.md to dce7d4f, or keep it and fix the causes the report names (timestamp-offset checks, wm1 stdlib-only, out-of-scope edits) and rerun.
