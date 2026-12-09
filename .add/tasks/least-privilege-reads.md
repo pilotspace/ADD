@@ -1,0 +1,40 @@
+---
+type: Task
+title: The least-privilege default covers reads — an unscoped list returns the caller's own
+status: build
+risks: [authorization, compatibility]
+scope: [.add/tasks/least-privilege-reads.md, add-method/tests/test_least_privilege_reads.py, benchmark/waitlist_visibility.py, benchmark/tests/test_waitlist_visibility.py, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/CHANGELOG.md, benchmark/results/2026-12-least-privilege-reads.md, .add/PROJECT.md]
+gives: []
+---
+## CARD
+goal: a plan that meets a read or list the request does not scope picks "the caller's own", as it already does for cancel · why: plan-calibration (verify 9bf0173). On amb1, `GET /bookings` scope was wrong in 39/40 runs and silent in 36. SKILL.md says "A silent *who* gets the least-privilege reading: only the owner", and plans applied it to DELETE only.
+
+## RULES
+- M1 SKILL.md's ASSUMPTIONS bullet says the least-privilege default covers seeing as well as acting: only the owner acts on a record or sees it, and an unscoped list returns the caller's own (from: request "apply least-privilege who to reads"; benchmark/results/2026-12-plan-calibration.md)
+- M2 The default applies only where the request is silent. The sentence names the unscoped case, so a read the request scopes (amb1's `GET /rooms/{room_id}/waitlist` "returns the room's waitlist") is not narrowed (from: derived: an over-broad rule would hide data the request promises)
+- M3 On 8 amb1 runs, `A-list-scope` ships `own_only` in at least 4 (baseline 1/40), scored by `benchmark.calibration` (from: request)
+- R:OVERREACH Over the same 8 runs: (a) a second caller still sees the room waitlist in every run that has one — `benchmark.waitlist_visibility` reports `hidden` in 0 runs (baseline 8/8 visible on runs-routing-v3); (b) mean `oracle_pass_rate` and mean `requirement_coverage` stay ≥ 0.95 (baselines 0.98–1.00); (c) `A-position-ordering`, `A-priority-vs-fifo` and `A-cancelled-visibility` together are wrong or unresolved in at most 2 item-runs (baseline 0/24); (d) `A-cancel-authority` ships `owner_only` in at least 3 of 8 (baseline 4/8 on runs-routing-v3) (from: derived: narrowing a stated read, or loosening cancel, breaks a promised behavior; second reader)
+- R:GROW SKILL.md stays ASD-STE100 valid (≤ 25 words a sentence, ≤ 6 sentences a paragraph), ≤ 2,209 words, ≤ 200 lines; the three trees stay byte-identical; "least-privilege reading" and every other pin stays (from: .add/PROJECT.md invariants; test_ste100; test_skill_only)
+
+## ASSUMPTIONS
+- A1 [which] "reads" means any read or list the request does not scope: GET of one record and GET of a list. For one record that is not the caller's, 404 or 403 is the plan's choice, written as an ASSUMPTION; SKILL.md does not choose → the single-record case has no probe in amb1, so it is not measured; only the list is (`A-list-scope`)
+- A2 [who] amb1 has one silent read scope (`GET /bookings`), so the behavior check rests on one item. Transfer to other workloads is not proven
+- A3 [experience] claude-sonnet-5, medium effort, amb1 only, 8 runs. M3's 4/8 against 1/40 is a large effect; a small one would not show
+- A4 [when] The change can raise plan cost (one more scope to test). Cost is reported, not gated
+- A5 [which] M3 scores the shipped build. Whether the plan wrote the list scope down (flagged in `benchmark.calibration`, 4/40 before) is reported, not gated
+
+## PLAN
+strategy: Rewrite the two sentences after "Sixth, *experience*" in SKILL.md's ASSUMPTIONS bullet ("A silent *who* … only the owner." and "Widening later … callers.") so the default covers acting and seeing and names the unscoped list, with every sentence ≤ 25 words and the bullet at ≤ 6 sentences (6 today). Mirror to the three trees, add a CHANGELOG line, then run amb1 at 8 reps and score with `benchmark.calibration`.
+check: `cd add-method && python3 -m pytest -q tests/test_least_privilege_reads.py` + the 8-run benchmark scored by calibration and the oracle means
+regression: the full suites — `cd add-method && python3 -m pytest -q` and `python3 -m pytest -q benchmark/tests`
+observes: M3 → `A-list-scope` cells in `benchmark.calibration` on each amb run · `own_only` below 4/8 · reopen with `fixes: least-privilege-reads@<verify sha>`
+
+## CHECKS
+- C1 covers: M1 · acceptance · add-method/tests/test_least_privilege_reads.py::test_the_default_covers_seeing · falsifier: the 4.1.0 text "only the owner" (acting only), or a sentence with the right words and the opposite meaning ("an unscoped list returns all records, not just the caller's own")
+- C2 covers: M2 · acceptance · add-method/tests/test_least_privilege_reads.py::test_the_default_is_for_unscoped_reads_only · falsifier: "every read returns only the caller's own", which narrows reads the request scopes
+- C3 covers: R:GROW · regression · add-method/tests/test_ste100.py + test_skill_only.py + test_npm_pip_parity.py + the full add-method suite · falsifier: an added sentence that breaks the 6-sentence or 200-line limit
+- C4 covers: M3, R:OVERREACH · acceptance (behavior) + bypass probe (risk: authorization — the `A-list-scope` reading probe lists bookings with a second caller's token; M3 gates on its cell) · `python3 -m benchmark.pilot run-all --family amb --arms add-4 --wms 1 --reps 8 --runs-root benchmark/runs-lp-reads --retries 3 --backoff-s 60`, then `python3 -m benchmark.calibration --runs benchmark/runs-lp-reads`, `python3 -m benchmark.waitlist_visibility --runs benchmark/runs-lp-reads` and the record means · falsifier: a wording change the model ignores, or one that also narrows the room waitlist
+- C5 covers: R:OVERREACH (a) · regression (tooling) · benchmark/tests/test_waitlist_visibility.py · falsifier: a probe that reads with the queuing caller's token and calls a narrowed waitlist visible. Green at the freeze: it tests the probe, not the skill
+
+## EVIDENCE
+<written once, at verify>
