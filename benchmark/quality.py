@@ -416,6 +416,11 @@ def _fmt(q: dict) -> str:
             f"a/t {t['asserts_per_test']} | evidence {honest}")
 
 
+def _family(record: pathlib.Path, wm: int) -> str:
+    """The workload family a record belongs to, read from its `<family><wm>` directory."""
+    return next((f for f in ("amb", "goal", "hv", "wm") if f"/{f}{wm}/" in f"/{record.parent}/"), "wm")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = argv if argv is not None else sys.argv[1:]
     if not args:
@@ -423,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     for record, ws in _runs(args):
         rec = json.loads(record.read_text(encoding="utf-8"))
-        family = next((f for f in ("amb", "hv", "wm") if f"/{f}{rec.get('wm')}" in str(record.parent) + "/"), "wm")
+        family = _family(record, rec.get("wm", 1))
         q = score_quality(ws, rec.get("wm", 1), family)
         (record.parent / "quality.json").write_text(json.dumps(q, indent=2), encoding="utf-8")
         print(f"{str(record.parent)[-60:]:60} {_fmt(q)}", flush=True)

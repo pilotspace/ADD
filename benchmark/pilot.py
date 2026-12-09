@@ -289,7 +289,7 @@ def _build_parser() -> argparse.ArgumentParser:
                                 "(default: the pinned meter model)")
     run_all_p.add_argument("--effort", default=None, choices=EFFORT_LEVELS,
                            help="the effort every arm runs at unless its toml sets its own (default: medium)")
-    run_all_p.add_argument("--family", default="wm", choices=("wm", "hv", "amb"))
+    run_all_p.add_argument("--family", default="wm", choices=("wm", "hv", "amb", "goal"))
     run_all_p.add_argument("--skill-file", default=None,
                            help="copy this SKILL.md over the arm's installed skill before the "
                                 "workspace baseline commit (A/B of skill text on one arm)")
