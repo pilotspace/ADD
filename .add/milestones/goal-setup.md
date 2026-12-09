@@ -67,7 +67,7 @@ done-when: <the evidence that shows the goal: check ids, a metric and threshold,
 
 ## TASKS
 1. goal-baseline (Explore) — done, PASS
-2. goal-metrics (Task, $0) — benchmark/goal_metrics.py: lint, per-task scope adherence, traceability, done-when coverage, drift; tests; re-score existing runs
-3. goal-workload (Task, $0) — benchmark/workload/goal1: prompt, oracle, extras probes
+2. goal-metrics (Task, $0) — done, PASS: benchmark/goal_metrics.py; baseline on 38 amb1 runs: G2 observable 0.0, G3 bounded 0.0, G4 single 0.0–0.25, G1 outcome 0.25–0.40
+3. goal-workload (Task, $0) — done, PASS: benchmark/workload/goal1 (release-1 oracle, 12-row checklist) + benchmark.extras (4 release-2 items); --family goal
 4. goal-block (Task) — SKILL.md CARD and goal rules, built on the skill-trim branch; trim + goal land together
 5. goal-ab (Task, about $50–75 for 3 workloads × 2 arms × 8 runs) — approved; its amb1 runs also verify least-privilege-reads and skill-trim

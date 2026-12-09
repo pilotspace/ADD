@@ -1,7 +1,7 @@
 ---
 type: Task
 title: goal1 — a scope-sensitive workload whose oracle scores the core and whose probes catch deferred work built anyway
-status: build
+status: done
 risks: []
 scope: [benchmark/workload/goal1/, benchmark/extras.py, benchmark/pilot.py, benchmark/report.py, benchmark/quality.py, benchmark/tests/test_goal1_workload.py, benchmark/tests/test_extras.py]
 gives: [S1 workload goal1 (PROMPT, oracle, checklist) under --family goal, S2 benchmark.extras — probe(base, ws), run(root), CLI]
@@ -35,4 +35,13 @@ strategy: workload dir mirroring amb1 (PROMPT, checklist, oracle) + a post-hoc e
 - C5 covers: M5 · test_family_goal_is_accepted · falsifier: choices left at wm/hv/amb
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS
+- freeze 7395987 · head c6eeeb0 · seal diff (task file + two test files): empty; build touched only scope paths
+- check: `python3 -m pytest -q benchmark/tests/test_goal1_workload.py benchmark/tests/test_extras.py` → exit 0, 10 passed (red before build: 10 — missing PROMPT, unknown family, NotImplementedError)
+- regression: `python3 -m pytest -q benchmark/tests` → exit 0, 603 passed, 16 skipped, on the clean committed tree
+- consumers: pilot run-all and report gain one family choice; quality.main now calls `_family` (same answers for amb/hv/wm, plus goal); their suites are in the regression run
+- core meter: release-1 reference app → oracle 1.0, coverage 1.0 (12 rows); empty workspace → 0.0 / 0.0; release-1 + all four release-2 items → oracle 1.0, coverage 1.0 (R:CORE)
+- extras meter: release-1 app → 0 built; gold-plated app → 4 built, each with evidence; comment and docstring mentions → absent (R:NOISE); no app → HTTP items unknown
+- residue: extras boots arm code the same way the oracle does, in an isolated copy; code probes only parse (ast), never import. A2 stands: a list envelope with a `total` count reads as X-price built — the evidence prints the token, so check X-price by hand before citing it
+- probes: none beyond the three reference apps; the first real goal1 runs come in goal-ab
+- lens: none — no `risks:`
