@@ -48,6 +48,16 @@ done-when: <the evidence that shows the goal: check ids, a metric and threshold,
 - **Execution metrics:** per-task scope adherence without housekeeping files, gold-plating (behavior the request did not ask for), goal drift and refreezes, turns and cost, oracle pass, requirement coverage, done-when answered in EVIDENCE.
 - **Decision rule (frozen in goal-ab):** adopt the goal block if G1–G3 rise clearly, gold-plating and out-of-scope work fall, oracle pass and coverage drop by at most 0.02, silent-wrong does not rise, and cost rises by at most 15%.
 
+## DECISIONS (owner interview, 2026-12-09)
+- Failures to fix, in the owner's words: scope overrun / gold-plating · no clear "done" · goal too big. (Wrong target was not chosen.)
+- limits: an explicit `out:` list of what this task does not do; a needed item becomes a later task. No numeric budget.
+- An unclear goal: the AI picks a reading and writes it as an ASSUMPTION; no stop-and-ask before freeze.
+- done-when: every line appears on some CHECKS `covers:` line, and verify records evidence per line (enforceable by test).
+- Too big: one goal = one outcome. "and" joining two independent outcomes → split; the other goes to `out:` and a later task or a milestone.
+- Order: skill-trim and goal-block land together. goal-ab compares the current SKILL.md (old) against trim + goal block (new); the two effects are not separated.
+- least-privilege-reads: no separate run; goal-ab measures list scope, and lp-reads verifies from those runs.
+- Budget: goal-ab approved at about $50–75 (amb1, goal1, one brownfield step × 2 arms × 8 runs).
+
 ## EXIT
 - [x] Baseline of today's goals and what existing data can and cannot show — evidence: tasks/goal-baseline.md
 - [ ] Goal metrics computed by the harness and re-scored on existing runs — evidence:
@@ -59,5 +69,5 @@ done-when: <the evidence that shows the goal: check ids, a metric and threshold,
 1. goal-baseline (Explore) — done, PASS
 2. goal-metrics (Task, $0) — benchmark/goal_metrics.py: lint, per-task scope adherence, traceability, done-when coverage, drift; tests; re-score existing runs
 3. goal-workload (Task, $0) — benchmark/workload/goal1: prompt, oracle, extras probes
-4. goal-block (Task) — SKILL.md CARD and goal rules; trades words with the skill-trim worktree, so the two land in one order the owner picks
-5. goal-ab (Task, about $50–75 for 3 workloads × 2 arms × 8 runs) — needs owner approval to spend
+4. goal-block (Task) — SKILL.md CARD and goal rules, built on the skill-trim branch; trim + goal land together
+5. goal-ab (Task, about $50–75 for 3 workloads × 2 arms × 8 runs) — approved; its amb1 runs also verify least-privilege-reads and skill-trim
