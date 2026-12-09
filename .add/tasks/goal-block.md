@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Goal block — every task CARD states one outcome, what it leaves out, and how done is seen
-status: build
+status: done
 milestone: goal-setup
 risks: [compatibility]
 scope: [.add/tasks/goal-block.md, add-method/tests/test_goal_block.py, benchmark/tests/test_goal_block_template.py, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/skill/add/references/format.md, add-method/src/add_method/_bundled/skill/add/references/format.md, .claude/skills/add/references/format.md, add-method/CHANGELOG.md]
@@ -39,4 +39,14 @@ observes: M2 → goal-ab's g3_bounded, g2_observable and extras built per run ·
 - C5 covers: M6, R:PIN · benchmark/tests/test_goal_block_template.py::test_meter_reads_the_template + the full add-method suite · falsifier: a field name the meter does not parse (e.g. `limits:` spelled `non-goals:`)
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS
+- freeze 21e893e · head b38bed2 · seal diff (task file + two test files): empty; no add-method test edited since the freeze
+- check: `cd add-method && python3 -m pytest -q tests/test_goal_block.py` → 4 passed; `python3 -m pytest -q benchmark/tests/test_goal_block_template.py` → 1 passed (red before build: 5 failed)
+- regression: `cd add-method && python3 -m pytest -q` → exit 0, 220 passed, 2 skipped (pins, STE, parity, trees byte-identical, skill-trim budget); `python3 -m pytest -q benchmark/tests` → exit 0, 604 passed, 16 skipped
+- done-when: C1 ✓ C2 ✓ C3 ✓ C4 ✓ C5 ✓ (above)
+- consumers (S1): benchmark.goal_metrics reads the template CARD into all four fields (C5); the old one-line form still parses (goal-metrics C1)
+- size: SKILL.md 2,096 words, 191 lines (trim 2,026 / 186 + goal block 70 / 5; before the trim 2,205 / 200)
+- residue: text-only change; compatibility — existing one-line CARDs stay valid, nothing parses CARD strictly
+- second kind of evidence (risks: compatibility): the meter test (C5) is a consumer check of the format, apart from the text pins
+- probes: none — the behavior question (does the model fill the block, and does it change scope and done) is goal-ab's
+- lens: own cold reread of RULES and ASSUMPTIONS against the owner decisions; caught A2 — "build none of it" can also suppress designing for later items, which goal1's meters would not see; it stays an ASSUMPTION for goal-ab to read in the transcripts
