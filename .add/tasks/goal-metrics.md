@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Goal metrics — score a task's goal block and what it changes in the plan and the build
-status: build
+status: done
 risks: []
 scope: [benchmark/goal_metrics.py, benchmark/tests/test_goal_metrics.py, benchmark/results/2026-12-goal-metrics-baseline.md]
 gives: [S1 benchmark.goal_metrics — parse_card, lint, done_when_coverage, done_when_answered, out_of_limit_rules, task_scope, goal_drift, score_workspace, CLI --runs/--out]
@@ -41,4 +41,13 @@ strategy: one stdlib module mirroring benchmark.calibration; tests build tiny gi
 - C8 covers: M8 · test_cli_reports_and_exit_2 · falsifier: exit 0 on an empty root
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS
+- freeze 4bbbcf7 · head e10ed7d · seal diff (task file + test file): empty
+- check: `python3 -m pytest -q benchmark/tests/test_goal_metrics.py` → exit 0, 11 passed (red before build: 11 NotImplementedError)
+- regression: `python3 -m pytest -q benchmark/tests` → exit 0, 593 passed, 16 skipped, on the clean committed tree
+- consumers: none yet (goal-ab is the first); S1 is new
+- residue: read-only; git is called with argument lists, no shell; no network. Two parser fixes found on real runs and kept inside M1: wrapped goal lines are folded back (8 amb1 goals were cut mid-sentence), and the state-verb match is case-sensitive ("GET /bookings" had read as the verb "gets")
+- baseline (benchmark/results/2026-12-goal-metrics-baseline.md, 38 amb1 runs, old CARD): g1_outcome 0.25–0.40, g2_observable 0.0, g3_bounded 0.0, g4_single 0.0–0.25, done-when absent (None), out-of-limit rules 0, files outside scope ≤0.25 per run, goal drift ≤0.06, refreezes 0–0.69
+- probes: none — read-only meter; the 38-run rescore is the real-data probe, and its goal table is printed for audit
+- lens: none — no `risks:`; own cold reread caught that G2 needs CHECKS ids, so parse_card carries them
+- A1 (heuristic lint) stands: G1 calls "a service where X happens" an outcome; the A/B compares arms under the same meter
