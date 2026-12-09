@@ -1,4 +1,4 @@
-"""Persona routing greps installed frontmatter; the index is a fallback (task persona-routing)."""
+"""Persona routing greps installed frontmatter; only references/personas.md names the index (task persona-routing)."""
 import pathlib
 import re
 import shutil
@@ -43,9 +43,21 @@ def test_route_command_prints_nothing_without_personas(tmp_path):
     assert _run(_route_cmd(), tmp_path).strip() == ""
 
 
-def test_index_is_read_only_when_the_route_prints_nothing():
+def test_skill_never_names_the_index():
+    """A concrete index path in SKILL.md gets read at orient, whatever guards it (LOG, v1 and v2)."""
+    text = SKILL.read_text()
+    assert "personas-index" not in text, "SKILL.md still names the persona index"
     flat = " ".join(_section().split())
     assert "None in the project" not in flat
-    i = flat.index("`.add/personas-index/use-when.md`")
+    i = flat.index("`references/personas.md`")
     start = max(flat.rfind(". ", 0, i), flat.rfind(": ", 0, i), 0)
     assert "prints nothing" in flat[start:i], flat[start:i + 40]
+
+
+def test_reference_names_the_index_only_when_the_grep_prints_nothing():
+    ref = " ".join((SKILL.parent / "references" / "personas.md").read_text().split())
+    hits = [m.start() for m in re.finditer(r"`\.add/personas-index/use-when\.md`", ref)]
+    assert hits, "references/personas.md lacks the installed index path"
+    for i in hits:
+        start = max(ref.rfind(". ", 0, i), ref.rfind(": ", 0, i), 0)
+        assert "prints nothing" in ref[start:i], ref[start:i + 40]
