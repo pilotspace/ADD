@@ -31,7 +31,7 @@ No `.add/` yet → create `PROJECT.md` and empty `specs/ milestones/ tasks/` (`r
 
 ## Turns — the real cost
 
-Every turn re-reads the whole context: cost grows with turns, not words. Keep every step; cut round-trips:
+Every turn re-reads the whole context, so cut round-trips, never steps:
 - **Direction = three turns.** (1) One command reads what the task touches and finds how the tests run,
   installing what is missing in that same command. (2) The task file, its tests, and stubs that raise
   `NotImplementedError` as parallel writes in one message. The first run fails on behavior, not imports. (3) one command runs the checks and seals: `<check> ; git add .add/tasks/<slug>.md <tests>
@@ -100,7 +100,8 @@ strategy: <how> · check: <this task's tests> · regression: <the full suite | a
   gets no line. `- none — <why>` is valid. Sweep each public surface on six dims: *who* may act or see ·
   *which* cases are in · *when* (boundaries inclusive?) · *absent* values · *order* and ties. Sixth,
   *experience*: who receives it, what makes it hard? A silent *who* gets the least-privilege reading:
-  only the owner. Widening later is safe; narrowing breaks callers.
+  only the owner acts on a record or sees it, and an unscoped list returns the caller's own.
+  Widening later is safe; narrowing breaks callers.
 - **CHECKS** — at least one per Must and Reject: every RULES id appears on some `covers:` line. Its
   falsifier is the most plausible build that looks right and breaks the rule: the boundary off by
   one, the wrong actor, the missing filter. The check must fail it.
@@ -123,12 +124,12 @@ what holds. Security work: one fresh subagent does it. Anything else: your own c
 
 ### 2 · Build — code to green, inside the lines
 
-Write code until every check passes, never crossing these three lines:
+Never cross these three lines:
 1. **Never edit a sealed check or the contract to get green.**
 2. **Never move a `gives:` surface silently.** Internals are free.
 3. **Stay inside `scope:`.** Needing another path means the plan was wrong.
 
-Contract wrong (a rule, a mis-aimed check, scope must grow, a new risk)? Edit the task file and
+Contract wrong (a rule, check, scope or risk)? Edit the task file and
 checks, note why under `## LOG`, commit `refreeze(<slug>): <why>`. Other tests are yours to change.
 
 ### 3 · Verify — trust evidence, not the diff
