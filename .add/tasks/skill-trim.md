@@ -1,0 +1,39 @@
+---
+type: Task
+title: Trim SKILL.md to ≤ 1,900 words and ≤ 180 lines, keeping every pinned behavior
+status: build
+risks: [compatibility]
+scope: [.add/tasks/skill-trim.md, add-method/tests/test_skill_trim.py, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/CHANGELOG.md, benchmark/results/2026-12-skill-trim.md, .add/PROJECT.md]
+gives: []
+---
+## CARD
+goal: SKILL.md at ≤ 1,900 words and ≤ 180 lines, with the same method · why: owner, 2026-12-09: "2,205 words and 200 lines are too long, we need optimize it". Every turn re-reads the skill, and 200 lines left no room for the next rule.
+
+## RULES
+- M1 SKILL.md has at most 1,900 whitespace-separated words (the `test_ste100` count, frontmatter included) and at most 180 lines (from: request; derived: −14% words and −10% lines is my reading of "too long")
+- M2 `observes:` moves from Milestones prose into the template's PLAN block, as a slot a `risks:` task fills (from: benchmark/results/2026-12-add-cut-census.md call #2 — used in 3/21 runs as prose; a rule transfers when it names an artifact the model writes)
+- M3 The second reader drops "Anything else: your own cold reread" as an unobservable step; a non-security task records its reread in `lens:` (from: cut census call #6)
+- M4 On 8 amb1 runs with the trimmed text (`--skill-file`), the method still runs: freeze and verify commits in ≥ 7/8 runs; mean `oracle_pass_rate` and `requirement_coverage` ≥ 0.95; mean falsifier rate ≥ 0.6 (8-rep baseline 0.64–0.85); `A-list-scope` ships `own_only` in ≥ 4/8 (from: derived: a shorter skill that drops a behavior is not an optimization)
+- R:PIN Every existing add-method test stays green with no test edited: the 192 pinned phrases, STE (≤ 25 words a sentence, ≤ 6 a paragraph, no unapproved words), routing, parity, trees byte-identical (from: .add/PROJECT.md invariants; the closed tasks that sealed the pins)
+
+## ASSUMPTIONS
+- A1 [which] The targets (1,900 words, 180 lines) are mine; the request names no number → if the owner wants deeper cuts, a later task goes further; these targets need no pin retired
+- A2 [which] The frontmatter `description` (about 140 words) stays whole: it is what triggers the skill in real use, and the benchmark cannot measure triggering
+- A3 [experience] M4 measures on one workload (amb1), one model, 8 runs; a dropped behavior that amb1 does not exercise (Milestones, Learn, Explore) is guarded only by its pins
+- A4 [when] The run uses `--skill-file`, so only SKILL.md changes; references stay as installed
+
+## PLAN
+strategy: Rewrite SKILL.md section by section for density in a worktree while the least-privilege-reads run uses the main tree. Keep every pinned phrase; move `observes:` into the template; compress Turns, Second reader, Refute, Verdict, Learn, Milestones and the constraints, which restate earlier rules. Run the suite, then 8 amb1 runs with `--skill-file`.
+check: `cd add-method && python3 -m pytest -q tests/test_skill_trim.py` + the 8-run benchmark (calibration, planning contract metrics, record means)
+regression: `cd add-method && python3 -m pytest -q` (every pin, STE, parity) and `python3 -m pytest -q benchmark/tests`
+observes: none — a text change measured before merge; the next amb benchmark is the watch
+
+## CHECKS
+- C1 covers: M1 · acceptance · add-method/tests/test_skill_trim.py::test_skill_fits_the_budget · falsifier: a trim that cuts the body but leaves 1,950 words, or 185 lines
+- C2 covers: M2 · acceptance · add-method/tests/test_skill_trim.py::test_observes_is_a_template_slot · falsifier: `observes:` kept as Milestones prose, or dropped
+- C3 covers: M3 · acceptance · add-method/tests/test_skill_trim.py::test_second_reader_has_no_unobservable_step · falsifier: "your own cold reread" kept with no record
+- C4 covers: R:PIN · regression · the full add-method suite with no test file changed · falsifier: a trim that drops a pinned phrase
+- C5 covers: M4 · acceptance (behavior) · `python3 -m benchmark.pilot run-all --family amb --arms add-4 --wms 1 --reps 8 --runs-root benchmark/runs-skill-trim --retries 3 --backoff-s 60 --skill-file <trimmed SKILL.md>`, then `benchmark.calibration`, `benchmark.planning` and the record means · falsifier: a shorter skill the model follows less
+
+## EVIDENCE
+<written once, at verify>
