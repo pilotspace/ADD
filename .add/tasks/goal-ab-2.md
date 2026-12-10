@@ -1,7 +1,7 @@
 ---
 type: Task
 title: goal-ab-2 — old against new on fixed meters, n=12, a bootstrap rule sealed before the runs
-status: build
+status: done
 risks: []
 scope: [benchmark/goal_ab2.py, benchmark/goal_ab.py, benchmark/tests/test_goal_ab2.py, benchmark/results/2026-12-goal-ab-2.md, .add/tasks/least-privilege-reads.md, .add/tasks/skill-trim.md, .add/milestones/goal-setup.md, .add/PROJECT.md, add-method/CHANGELOG.md]
 gives: [S1 goal_ab.summarize — adds per-run lists `outside_runs`, `extras_runs`]
@@ -39,3 +39,17 @@ strategy: seal decide() with scenario tests (the simulation cases), stub collect
 ## LOG
 - 2026-12-10 refreeze, before any goal-ab-2 run: the sealed margins failed equal arms on noise. Simulated with the sealed seed: trust ≤ 0.10 failed two equal arms 59% of the time at goal-ab's per-run silent-wrong rates; core 3/n failed 26% at 90% clean runs (n = 12); scope 3/36 failed 56% at 10% outside-scope runs. Same false-fail target for every criterion, about 10% or less: core max(0.4, 3/n) → 8% at n = 12, 5% at n = 6; outside-scope 0.25 → 3%; extras 0.4 → 8%; trust 0.25 → 5%. The cost is power (A5). Only the dry run on goal-ab's old 48 runs was seen; no goal-ab-2 number exists yet
 ## EVIDENCE
+**PASS** — the sealed rule says **adopt**: trim + goal block + timestamp sentence (a46dd04) against dce7d4f.
+- seal: `git diff 3d73ac6 HEAD -- .add/tasks/goal-ab-2.md benchmark/tests/test_goal_ab2.py` → empty; built on ca9af8c
+- C1–C3: `python3 -m pytest -q benchmark/tests` → 624 passed, 16 skipped (exit 0); add-method suite 221 passed, 2 skipped
+- C4: 72 records (36 per arm; amb1 12, goal1 12, wm1 6, wm2 6 each); the six logs end with `failed=0` on every workload; `python3 -m benchmark.extras --runs` both arms → 0/12 goal1 runs built an extra; `python3 -m benchmark.goal_ab2 --old benchmark/runs-goab2-old --new benchmark/runs-goab2-new --out benchmark/results/2026-12-goal-ab-2.md` → exit 0, `adopt=True`
+- criteria (90% bootstrap, 10,000 resamples, seed 20261210):
+  - bounded: g3 0.0 → 1.0, g2 new 0.923 — holds
+  - scope: Δ runs with a file outside scope [0.0, 0.083] ≤ 0.25; Δ goal1 extras [0.0, 0.0] ≤ 0.4 — holds
+  - core: amb1 12/12 → 11/12, Δ [−0.25, 0.0] ≥ −0.4; goal1, wm1, wm2 all clean in both arms — holds
+  - trust: Δ amb1 silent-wrong rate [−0.103, 0.086] ≤ 0.25 — holds
+  - cost: Σ per-workload mean ratio 1.063 ≤ 1.15 — holds (wm2 costs 14% more; goal1 equal)
+- residue: no code under test changed during the runs; the one unclean new-arm run (amb1 rep0, oracle 0.875) is a single miss inside the margin
+- probes: none — the decision rule's scenario tests (C1) are its probes; the runs are the measure
+- lens: none — no floor; the rule and margins were sealed and simulated before the first run (refreeze 3d73ac6)
+- power (A5): at n=12 this rule catches large losses only; a small real loss can pass

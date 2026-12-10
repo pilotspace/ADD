@@ -51,3 +51,12 @@ attempt 1 (goal-ab old arm) — **not a verdict: C4 is red, the task goes back t
   - (d) cancel `owner_only` 5/8 (≥ 3) — holds
 - reading: the rule moves list scope as intended (4/8 vs 1/40) but over-narrows once (rep6 hides the room waitlist the prompt promises). (c)'s unresolved cells are runs that never answered the item, not wrong readings; the rule's 0/24 baseline came from another root
 - next: owner decides — tighten M2's wording and rerun C4 (~$12), or RISK-ACCEPTED with an owner
+
+attempt 2 (goal-ab-2 old arm) — **not a verdict: M3 is red, the task stays open.** No security finding: the misses leave a list unscoped as before; nothing new leaks.
+- seal: `git diff 8953a42 HEAD -- .add/tasks/least-privilege-reads.md add-method/tests/test_least_privilege_reads.py` → empty
+- C1–C3, C5: add-method suite 221 passed; benchmark suite 624 passed
+- C4 on `benchmark/runs-goab2-old` (12 amb1 runs, SKILL.md of dce7d4f):
+  - M3 list scope `own_only` 4/12 (≥ 6) — **fails**
+  - R:OVERREACH (a) waitlist hidden 0/12 — holds; (b) oracle 1.0, coverage 1.0 — holds; (c) guard items wrong or unresolved 2 item-runs (≤ 3) — holds; (d) cancel `owner_only` 7/12 (≥ 5) — holds
+- reading: on the dce7d4f text the rule moves list scope from 1/40 to 8/20 pooled, short of the bar. The same sentence inside the adopted SKILL.md (goal-ab-2 new arm) ships `own_only` 8/12 with waitlist hidden 0/12, cancel `owner_only` 9/12, guard 3 item-runs. That arm is not this check's sealed root
+- next: owner decides — refreeze C4 to the adopted text (the data exists, so this is a visible, after-the-fact choice), tighten the wording and rerun (~$17), or RISK-ACCEPTED with an owner

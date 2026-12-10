@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Trim SKILL.md to ≤ 2,030 words and ≤ 186 lines, keeping every pinned behavior
-status: build
+status: done
 risks: [compatibility]
 scope: [.add/tasks/skill-trim.md, add-method/tests/test_skill_trim.py, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/CHANGELOG.md, benchmark/results/2026-12-skill-trim.md, .add/PROJECT.md]
 gives: []
@@ -50,3 +50,11 @@ attempt 1 (goal-ab new arm) — **not a verdict: C5 is red, the task goes back t
   - list scope `own_only` 2/8 (≥ 4) — **fails** (old arm, same least-privilege sentence: 4/8)
 - reading: per A4, trim and goal block are measured together and the miss cannot be pinned on either. Two of the four amb1 misses are timestamp-offset defects, two are the caller-echo meter (benchmark/results/2026-12-goal-ab.md)
 - next: owner decides — see the goal-setup milestone
+
+attempt 2 (goal-ab-2 new arm) — **PASS**
+- seal: `git diff aeb4c03 HEAD -- .add/tasks/skill-trim.md add-method/tests/test_skill_trim.py` → empty
+- C1–C4: add-method suite 221 passed, 2 skipped (SKILL.md 2,100 words, 192 lines)
+- C5 on `benchmark/runs-goab2-new` (12 amb1 runs, SKILL.md of a46dd04): freeze and verify commits 12/12 (≥ 11); oracle 0.99, coverage 1.0 (≥ 0.95); falsifier rate 0.871 (≥ 0.6); list scope `own_only` 8/12 (≥ 6) — all hold
+- residue: the trim drops no pinned phrase (C4); `benchmark.planning` shows every run froze
+- probes: none — behavior is measured by the runs
+- lens: none — not a floor task; my reread is the attempt-1 cause table in benchmark/results/2026-12-goal-ab.md

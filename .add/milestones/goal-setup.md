@@ -74,3 +74,4 @@ done-when: <the evidence that shows the goal: check ids, a metric and threshold,
 
 ## OUTCOME
 EXIT met; the answer is no. The branch still carries trim + goal block in SKILL.md (owner chose to land them together, DECISIONS). What ships is the owner's call: revert SKILL.md to dce7d4f, or keep it and fix the causes the report names (timestamp-offset checks, wm1 stdlib-only, out-of-scope edits) and rerun.
+- 2026-12-10 goal-ab-2 (n=12, bootstrap rule sealed before the runs, harness fixed by meter-fixes) reverses goal-ab's no: **adopt**. The goal block now ships. goal-ab keeps its sealed verdict; goal-ab-2 is the later measure on a fixed harness.

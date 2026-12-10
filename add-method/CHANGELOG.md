@@ -6,7 +6,7 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
-> **Not adopted yet — do not tag a release from this section.** goal-ab's sealed rule said no to the goal block and the trim, measured together (scope and core score fell; benchmark/results/2026-12-goal-ab.md). The causes found were meter and workload defects plus two timestamp defects, fixed in meter-fixes and timestamp-falsifier. goal-ab-2 (n=12 per workload, bootstrap rule sealed before the runs) decides. If it says no, SKILL.md reverts to the 4.1.0-line text of commit dce7d4f.
+> **Adopted.** goal-ab-2 (n=12 per workload, 90% bootstrap rule sealed before the runs) says adopt the trim, the goal block and the timestamp sentence together against dce7d4f: goals bounded 0 → 1.0, observable 0 → 0.92, scope, core, trust and cost within their margins (benchmark/results/2026-12-goal-ab-2.md). At n=12 the rule catches large losses only.
 
 ### Changed
 - **Acceptance checks name both timestamp forms.** "With and without an offset" now reads `Z` and `+00:00`, compared with the current UTC time. In goal-ab, 2 of 8 new-arm amb1 builds refused `+00:00` or crashed comparing it with a naive now, under the abstract rule. Two words cut elsewhere keep SKILL.md at 2,100 words.
