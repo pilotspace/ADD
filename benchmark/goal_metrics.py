@@ -287,11 +287,20 @@ def _share(values) -> float | None:
     return round(sum(bool(v) for v in vals) / len(vals), 3) if vals else None
 
 
-def score_workspace(ws: pathlib.Path) -> dict:
-    """One run: per-task goals and their plan and execution numbers, plus run-level aggregates."""
+def freeze_shas(ws: pathlib.Path) -> set[str]:
+    """The first-freeze commit of every task in a workspace's history."""
+    log = _log(pathlib.Path(ws))
+    return {log[_first(log, f"freeze({slug})")][0] for slug in _slugs(log)}
+
+
+def score_workspace(ws: pathlib.Path, skip: frozenset = frozenset()) -> dict:
+    """One run: per-task goals and their plan and execution numbers, plus run-level aggregates.
+
+    `skip` holds first-freeze shas already scored in an earlier workload of the same rep: a wm2
+    workspace replays wm1's history, and its tasks belong to wm1."""
     ws = pathlib.Path(ws)
     log = _log(ws)
-    slugs = _slugs(log)
+    slugs = [s for s in _slugs(log) if log[_first(log, f"freeze({s})")][0] not in skip]
     scope = {r["slug"]: r for r in task_scope(ws)}
     drift = goal_drift(ws)
     tasks = []

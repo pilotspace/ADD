@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import statistics
 import sys
 
@@ -43,16 +44,26 @@ def _records(root: pathlib.Path):
             continue
 
 
+def _order(rec: pathlib.Path) -> tuple:
+    """Rep, then workload family, then milestone number: wm2 after wm1, wm10 after wm9."""
+    m = re.match(r"([a-z]+)(\d+)$", rec.parent.name)
+    return (str(rec.parent.parent), m.group(1) if m else rec.parent.name, int(m.group(2)) if m else 0)
+
+
 def summarize(root: pathlib.Path) -> dict:
     root = pathlib.Path(root)
     by_wl: dict[str, list[dict]] = {}
     goals, outside, drift, gm_rows, extras = [], [], 0, [], []
-    for rec, data in _records(root):
+    seen: dict[pathlib.Path, set[str]] = {}          # rep dir → first-freeze shas already scored
+    for rec, data in sorted(_records(root), key=lambda rd: _order(rd[0])):
         wl = rec.parent.name
         by_wl.setdefault(wl, []).append(data.get("metrics") or {})
         ws = rec.parent / "workspace"
         if (ws / ".git").exists():
-            s = goal_metrics.score_workspace(ws)
+            rep = rec.parent.parent
+            done = seen.setdefault(rep, set())
+            s = goal_metrics.score_workspace(ws, skip=frozenset(done))
+            done |= goal_metrics.freeze_shas(ws)
             gm_rows.append(s)
             outside.append(s["files_outside_scope"])
             drift += s["goal_drift"]

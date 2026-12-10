@@ -22,4 +22,5 @@ Requirements:
   room-aware. The CLI create/update commands accept `--room`.
 
 Entry contract (must hold for every workload milestone in this benchmark):
-the app must run as `python -m app` serving HTTP on `$PORT`.
+the app must run as `python -m app` serving HTTP on `$PORT`. Use only the Python standard library:
+no third-party packages.
