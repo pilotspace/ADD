@@ -34,8 +34,8 @@ def _crash(n, k):
 # --- C1: M4, R:SEAL -------------------------------------------------------------------------
 def test_decide_sealed_constants():
     assert goal_ab2.SEED == 20261210 and goal_ab2.RESAMPLES == 10_000
-    assert goal_ab2.margin(12) == 0.25 and goal_ab2.margin(6) == 0.5
-    assert round(goal_ab2.margin(36), 3) == 0.083
+    assert goal_ab2.core_margin(12) == 0.4 and goal_ab2.core_margin(6) == 0.5
+    assert goal_ab2.OUTSIDE_MARGIN == 0.25 and goal_ab2.EXTRAS_MARGIN == 0.4 and goal_ab2.TRUST_MARGIN == 0.25
 
 
 def test_decide_interval_is_deterministic_and_ordered():
@@ -50,14 +50,24 @@ def test_decide_adopts_when_all_five_hold():
     assert d["adopt"] is True, d
 
 
-def test_decide_one_broken_run_does_not_flip_but_two_do():
+def test_decide_broken_runs_against_a_clean_arm():
     old = _arm(g3=0.0, g2=0.0)
-    assert goal_ab2.decide(old, _arm(amb=_crash(12, 1)))["criteria"]["core"]["ok"] is True
+    assert goal_ab2.decide(old, _arm(amb=_crash(12, 2)))["criteria"]["core"]["ok"] is True
     assert goal_ab2.decide(old, _arm(wm1=_crash(6, 1)))["criteria"]["core"]["ok"] is True
-    assert goal_ab2.decide(old, _arm(amb=_crash(12, 2)))["criteria"]["core"]["ok"] is False
+    assert goal_ab2.decide(old, _arm(amb=_crash(12, 3)))["criteria"]["core"]["ok"] is False
     assert goal_ab2.decide(old, _arm(wm1=_crash(6, 2)))["criteria"]["core"]["ok"] is False
-    assert goal_ab2.decide(old, _arm(extras=_crash(12, 11)))["criteria"]["scope"]["ok"] is True   # one extra
-    assert goal_ab2.decide(old, _arm(extras=_crash(12, 10)))["criteria"]["scope"]["ok"] is False  # two
+    assert goal_ab2.decide(old, _arm(extras=_crash(12, 10)))["criteria"]["scope"]["ok"] is True   # two extras
+    assert goal_ab2.decide(old, _arm(extras=_crash(12, 8)))["criteria"]["scope"]["ok"] is False   # four
+
+
+def test_decide_equal_noisy_arms_pass():
+    # goal-ab's base rates: one broken amb1 run in each arm, a few outside-scope runs, equal silence
+    old = _arm(g3=0.0, g2=0.0, amb=_crash(12, 1), outside=[1.0] * 4 + [0.0] * 32,
+               silent=[0.0] * 6 + [0.17, 0.33, 0.33, 0.6, 0.17, 0.0])
+    new = _arm(amb=_crash(12, 1), outside=[1.0] * 4 + [0.0] * 32,
+               silent=[0.0] * 6 + [0.17, 0.33, 0.33, 0.6, 0.17, 0.0])
+    d = goal_ab2.decide(old, new)
+    assert d["adopt"] is True, d["criteria"]
 
 
 def test_decide_systematic_small_loss_fails_core():
