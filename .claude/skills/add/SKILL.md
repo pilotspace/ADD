@@ -37,7 +37,7 @@ Every turn re-reads the whole context, so cut round-trips, never steps:
   `<check> ; git add .add/tasks/<slug>.md <tests> && git commit -qm "freeze(<slug>): <goal>"`.
 - **Build:** several files per turn, checks once per batch. **Verify = two turns:** the seal diff, `check:`,
   `regression:` and the consumers' tests in one command; `## EVIDENCE` and `verify(<slug>)` in one more.
-- **Subagents:** at most one per beat, in the foreground — never pause the session to wait for one.
+- **Subagents:** at most one per beat, in the foreground — never pause to wait for one.
 
 ## Size the work — you route and go
 
@@ -107,8 +107,9 @@ observes: <rule> → <signal> · <threshold> · <action>   # a shipped risks: ta
   falsifier is the likeliest build that looks right but breaks the rule: an off-by-one boundary, the
   wrong actor, a missing filter. The check must fail it.
 - **Acceptance checks** go through the public seam, in their own files. Send inputs the way a real caller
-  sends them, each value in every form the spec allows (a timestamp with and without an offset). Expect
-  malformed or wrong-typed input refused, never a crash: the body itself (not JSON, `null`, a list) and each field.
+  sends them, in every form the spec allows. Timestamps go with and without an offset (`Z`, `+00:00`),
+  compared with the current UTC time. Expect malformed or wrong-typed input refused, never a crash: the
+  body itself (not JSON, `null`, a list) and each field.
 - A `risks:` rule gets a second check of another kind, named in its kind slot. By risk: authorization →
   a bypass probe · data → a migrate–rollback round trip · `gives:` → consumer tests · concurrency → a
   stress probe. One kind only → say so as an ASSUMPTION (`references/evidence.md`).
