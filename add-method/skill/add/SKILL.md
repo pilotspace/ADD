@@ -30,7 +30,7 @@ its `status:`, else size the request. No `.add/` yet → create `PROJECT.md` and
 
 ## Turns — the real cost
 
-Every turn re-reads the whole context, so cut round-trips, never steps:
+Every turn re-reads the context, so cut round-trips, never steps:
 - **Direction = three turns.** (1) One command reads what the task touches and finds how the tests run,
   installing what is missing in that same command. (2) The task file, its tests, and stubs that raise
   `NotImplementedError`, as parallel writes in one message. (3) One command runs the checks and seals:
@@ -54,7 +54,7 @@ restores intended behavior without changing its shape is not. When in doubt, siz
 
 **Quick:** read the nearest tests and sibling code, then grep every other site that calls or emits what you change. The fix keeps their conventions (inputs not mutated, parallel paths consistent, the neighbours' pattern), so the fix the request literally suggests can be wrong.
 
-A change to behavior (a bug fix, a new case) gets a test. Use the request's own example and a falsifier, the case the likeliest wrong fix passes (non-code: the check that fits); watch it fail, then pass. No new behavior (a typo, a rename, docs, a config value, an already-failing test made to pass) needs no new test. Either way run the suite, review your diff.
+A change to behavior (a bug fix, a new case) gets a test. Use the request's own example and a falsifier, the case the likeliest wrong fix passes (non-code: the check that fits); watch it fail, then pass. No new behavior (a typo, a rename, docs, a config value, an already-failing test) needs no new test. Either way run the suite, review your diff.
 
 No suite runs? Run the request's repro as written, else import every file you touched and trace its inputs. The last lines of your reply (and any commit body): `lane: quick — <why>` · `intent: <convention → how the fix keeps it>` · `red→green: <test>` or `test: none — <what covers it>` · `suite: <cmd> → <result>` (or `suite: unavailable — <why> · ran: <what>`). Floor touched, or a check to weaken? It is a Task now. A security issue you pass by stays out of the diff and leads the report: HARD-STOP.
 
@@ -64,7 +64,7 @@ No suite runs? Run the request's repro as written, else import every file you to
 
 Ground first: read the code the task touches, its nearest tests, and `## Decisions that bind` in `.add/specs/`.
 Name `risks:`, the failure classes the task can cause (authorization, data loss, migration, concurrency,
-compatibility, privacy …); they pick the persona, evidence and residue lenses. Write `.add/tasks/<slug>.md`:
+privacy …); they pick the persona, evidence and residue lenses. Write `.add/tasks/<slug>.md`:
 
 ```markdown
 ---
@@ -109,7 +109,8 @@ observes: <rule> → <signal> · <threshold> · <action>   # a shipped risks: ta
 - **Acceptance checks** go through the public seam, in their own files. Send inputs the way a real caller
   sends them, in every form the spec allows. Timestamps go with and without an offset (`Z`, `+00:00`),
   compared with the current UTC time. Expect malformed or wrong-typed input refused, never a crash: the
-  body itself (not JSON, `null`, a list) and each field.
+  body itself (not JSON, `null`, a list) and each field. Each check makes its own data: a new rule never
+  breaks an old fixture.
 - A `risks:` rule gets a second check of another kind, named in its kind slot. By risk: authorization →
   a bypass probe · data → a migrate–rollback round trip · `gives:` → consumer tests · concurrency → a
   stress probe. One kind only → say so as an ASSUMPTION (`references/evidence.md`).
@@ -119,8 +120,7 @@ Before the seal, the counter-lens (§ Personas) reads only the request and the t
 likeliest wrong readings of RULES and ASSUMPTIONS; fix what holds. Security work: a fresh subagent does it;
 other work: record the reread in `lens:`.
 
-**Seal:** the checks **must fail because the behavior is absent** — a green proves nothing. Then set
-`status: build`, commit task file and checks as `freeze(<slug>): <goal>`; `status:` next changes at verify.
+**Seal:** the checks **must fail because the behavior is absent** — a green proves nothing. Then set `status: build`, commit task file and checks as `freeze(<slug>): <goal>`.
 
 ### 2 · Build — code to green, inside the lines
 
@@ -159,17 +159,17 @@ A lesson goes to `.add/specs/<lens>.md` `## Deltas` with evidence (`domain` · `
 `quality` · `method`); one that holds later → `## Decisions that bind`. **An escaped defect** opens a new
 task, `fixes: <old slug>@<verify sha>`; never edit the closed task. It closes with a reproducing check,
 why the old checks missed it, and a bound prevention. Else a named owner accepts the risk until a date.
-A control or persona with zero yield across tasks is a `method` delta: cut it or fix it.
+A control or persona with zero yield across tasks is a `method` delta: cut or fix it.
 
 ## Milestones and release
 
 A theme becomes `.add/milestones/<slug>.md`: CARD · SCOPE (in/out) · EXIT (checkbox criteria that prove
-the goal) · TASKS (breadth-first). It is done when every EXIT box has evidence, not when its tasks are.
+the goal) · TASKS (breadth-first). Done when every EXIT box has evidence, not when its tasks are.
 Tag only a commit whose tasks since the last tag each end in a PASS or RISK-ACCEPTED `verify(` commit.
 
 ## Report — the human's review
 
-End every session with a summary the human can act on. HARD-STOPs and open risks first; then, per
+End every session with a summary the human acts on. HARD-STOPs and open risks first; then, per
 task: goal, verdict, freeze sha, evidence, and **every ASSUMPTION and `derived:` rule you took,
 costliest if wrong first**. Update PROJECT.md's CARD; open a PR when the repo uses them.
 
