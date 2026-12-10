@@ -86,7 +86,8 @@ def summarize(root: pathlib.Path) -> dict:
     return {"workloads": workloads, "runs": sum(w["n"] for w in workloads.values()),
             "tasks": len(tasks), "g2_observable": share("observable"), "g3_bounded": share("bounded"),
             "outside_per_run": _mean(outside), "goal_drift": drift,
-            "extras_built": _mean(extras), "silent_wrong": silent, "goals": goals}
+            "extras_built": _mean(extras), "silent_wrong": silent, "goals": goals,
+            "outside_runs": outside, "extras_runs": extras}
 
 
 def _num(*values) -> bool:
