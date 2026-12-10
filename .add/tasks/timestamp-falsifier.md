@@ -3,7 +3,7 @@ type: Task
 title: Acceptance checks send a timestamp as Z and as +00:00, and compare it with the current UTC time
 status: build
 risks: []
-scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/tests/test_timestamp_falsifier.py, CHANGELOG.md]
+scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/tests/test_timestamp_falsifier.py, add-method/CHANGELOG.md]
 gives: []
 ---
 ## CARD
@@ -22,4 +22,5 @@ strategy: split the long sentence in two, the second naming the forms · check: 
 - C1 covers: M1 · acceptance · add-method/tests/test_timestamp_falsifier.py::test_acceptance_names_both_forms · falsifier: the current text, which says "with and without an offset" and names neither form nor the comparison
 - C2 covers: M2 · regression · the full add-method suite (pins, budget, STE, tree identity) with no other test changed · falsifier: a sentence over 25 words, or a text over budget
 ## LOG
+- 2026-12-10 refreeze: scope named `CHANGELOG.md` at the repo root; the changelog is `add-method/CHANGELOG.md` (found at build, b5339e6). Path only, no rule or check changed. The budget cut took two unpinned words ("the session" in Subagents) after a first try hit the pin "installing what is missing in that same command"
 ## EVIDENCE
