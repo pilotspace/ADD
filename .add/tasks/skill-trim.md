@@ -58,3 +58,4 @@ attempt 2 (goal-ab-2 new arm) — **PASS**
 - residue: the trim drops no pinned phrase (C4); `benchmark.planning` shows every run froze
 - probes: none — behavior is measured by the runs
 - lens: none — not a floor task; my reread is the attempt-1 cause table in benchmark/results/2026-12-goal-ab.md
+- verdict commit: the attempt-2 PASS above landed inside af32176 (verify(goal-ab-2)); this commit names it so the release rule finds `verify(skill-trim)`
