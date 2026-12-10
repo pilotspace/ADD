@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Each acceptance check makes its own data, so a later rule never breaks an earlier check's fixture
-status: build
+status: done
 risks: []
 scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/tests/test_fixture_isolation.py, add-method/CHANGELOG.md, benchmark/fixture_churn.py, benchmark/tests/test_fixture_churn.py, .add/tasks/fixture-isolation.md, .add/PROJECT.md]
 gives: []
@@ -38,4 +38,15 @@ observes: none — a benchmark-only text change; the next A/B on wm reads `fixtu
 - 2026-12-10 Direction. Not a floor task (no risks); second reader = my own cold reread of request + task file. It moved two things: the cost bar became a report (A2, n = 6 cannot see 10%), and A4 was added (isolation may add setup turns).
 
 ## EVIDENCE
-<written once, at verify>
+verdict: PASS
+freeze: 722dd62 · head: 80fa4b3 · seal diff (task file + both check files): empty
+C1: `cd add-method && python3 -m pytest -q` → 223 passed, 2 skipped (exit 0); the 3 skill trees identical; SKILL.md 2,100 words, 192 lines
+C2: `python3 -m pytest -q benchmark/tests` → 637 passed, 16 skipped (exit 0)
+C3: `python3 -m benchmark.pilot run-all --family wm --wms 1 2 --arms add-4 --reps 6 --runs-root benchmark/runs-fixture --repo-root <wt at 80fa4b3>` → 12 records, failed=0
+- M3: `python3 -m benchmark.fixture_churn --runs benchmark/runs-fixture` → runs_with_fixture_refreeze=1/6 (bar ≤ 1/6; baseline runs-goab2-new 4/6, 5 refreezes). The one: rep2 "fix overlapping fixture in cancel-window boundary test". other_refreezes=0.
+- R:OVERREACH: oracle 1.0 and coverage 1.0 in all 12 records (bar ≥ 0.95); freeze( and verify( commits in 6/6 wm2 workspaces.
+- Reported, not barred (A2, A4) — wm2 means, baseline → this run: turns 119.2 → 93.7 · test runs 8.2 → 5.5 · cost $2.265 → $1.785 (−21%). Old text (runs-goab2-old): $1.994, 100.5 turns. wm1 cost $1.144 → $1.125. n=6, sd ≈ $0.49: the cost drop is consistent with the mechanism but not proven by itself.
+consumers: none — no `gives:` surface; SKILL.md text only.
+residue: security none (prose + offline meter reading local git logs) · concurrency none · architecture none. The 13 cut words removed no pinned phrase (suite green) and no rule.
+probes: none — the run itself is the probe; A3 noted: baseline is an earlier run, not a same-day control.
+lens: own cold reread at Direction (made the cost bar a report; added A4). No persona fit beyond that.
