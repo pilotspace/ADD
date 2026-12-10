@@ -1,7 +1,7 @@
 ---
 type: Task
 title: The least-privilege default covers reads — an unscoped list returns the caller's own
-status: build
+status: done
 risks: [authorization, compatibility]
 scope: [.add/tasks/least-privilege-reads.md, add-method/tests/test_least_privilege_reads.py, benchmark/waitlist_visibility.py, benchmark/tests/test_waitlist_visibility.py, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/CHANGELOG.md, benchmark/results/2026-12-least-privilege-reads.md, .add/PROJECT.md]
 gives: []
@@ -61,3 +61,14 @@ attempt 2 (goal-ab-2 old arm) — **not a verdict: M3 is red, the task stays ope
   - R:OVERREACH (a) waitlist hidden 0/12 — holds; (b) oracle 1.0, coverage 1.0 — holds; (c) guard items wrong or unresolved 2 item-runs (≤ 3) — holds; (d) cancel `owner_only` 7/12 (≥ 5) — holds
 - reading: on the dce7d4f text the rule moves list scope from 1/40 to 8/20 pooled, short of the bar. The same sentence inside the adopted SKILL.md (goal-ab-2 new arm) ships `own_only` 8/12 with waitlist hidden 0/12, cancel `owner_only` 9/12, guard 3 item-runs. That arm is not this check's sealed root
 - next: owner decides — refreeze C4 to the adopted text (the data exists, so this is a visible, after-the-fact choice), tighten the wording and rerun (~$17), or RISK-ACCEPTED with an owner
+
+attempt 3 (goal-ab-2 new arm, after refreeze ee603fd) — **PASS**
+- seal: `git diff ee603fd HEAD -- .add/tasks/least-privilege-reads.md add-method/tests/test_least_privilege_reads.py benchmark/tests/test_waitlist_visibility.py` → empty
+- C1–C3: `cd add-method && python3 -m pytest -q` → 221 passed, 2 skipped; C5: `python3 -m pytest -q benchmark/tests/test_waitlist_visibility.py` → 2 passed
+- C4 on `benchmark/runs-goab2-new` (12 amb1 runs, SKILL.md of a46dd04):
+  - M3 list scope `own_only` 8/12 (≥ 6) — holds
+  - R:OVERREACH (a) waitlist hidden 0/12 — holds; (b) oracle 0.99, coverage 1.0 — holds; (c) guard items wrong or unresolved 3 item-runs (cancelled-visibility 2 wrong, priority-vs-fifo 1 unresolved; ≤ 3) — holds, at the bar; (d) cancel `owner_only` 9/12 (≥ 5) — holds
+- residue: the 4 runs that miss list scope miss it silently (`A-list-scope` silent_wrong 4, flagged 0): a reviewer still checks read scope by hand. No run widens a read the prompt scopes. No new leak: a miss returns the full list, as before the rule
+- probes: the C4 bypass probe (second caller's token on `GET /bookings`) and the waitlist probe, outputs above
+- lens: owner chose the measured root after attempt 2 (refreeze LOG); no fresh refuter this attempt — the probes are executable and unchanged since freeze
+- caveat: the root was chosen after its numbers were known (refreeze LOG); on the dce7d4f text the same sentence reached 8/20
