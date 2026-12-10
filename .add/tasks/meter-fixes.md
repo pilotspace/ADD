@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Three meter and workload defects goal-ab exposed, fixed before goal-ab-2
-status: build
+status: done
 risks: [compatibility]
 scope: [benchmark/goal_metrics.py, benchmark/goal_ab.py, benchmark/workload/amb1/checklist.py, benchmark/workload/wm*/PROMPT.md, benchmark/tests/test_meter_fixes.py]
 gives: [S1 goal_ab.summarize — per-task scope counted once per rep]
@@ -30,3 +30,12 @@ strategy: tests first in one file: a two-workload rep fixture for M1, three tiny
 - C4 covers: M4 · acceptance · test_meter_fixes.py::test_every_wm_prompt_says_stdlib_only · falsifier: wm1 alone fixed
 ## LOG
 ## EVIDENCE
+verdict: PASS
+- seal: freeze 049aca2 · head b51fbe8 · `git diff 049aca2 HEAD -- .add/tasks/meter-fixes.md benchmark/tests/test_meter_fixes.py` → empty
+- check: `python3 -m pytest -q benchmark/tests/test_meter_fixes.py` → 4 passed (red at the freeze: 3 failed on behavior, 1 passed by design)
+- regression: `python3 -m pytest -q benchmark/tests` → 613 passed, 16 skipped; includes test_amb1_meters.py both-readings and added-plants tests (C3)
+- consumers: S1 `goal_ab.summarize` — only `goal_ab.main`; on goal-ab's 48 runs it now reads tasks 32 → 28 (old) and 31 → 27 (new), files outside scope per run 0.042 → 0.042 (old) and 0.25 → 0.208 (new). Scratch report only: goal-ab keeps its sealed answer (CARD out:)
+- real runs: `_stores_caller` is True on all 16 goal-ab amb1 workspaces, including new rep6 and rep7 that the response-only probe missed
+- residue: security — the fallback parses workspace source with `ast.parse`, never imports or runs it; architecture — dedupe is per rep dir, ordered wm1 before wm2 (and wm10 after wm9) by `_order`; compatibility — the prompt change shifts the wm workload for every later run, recorded in A2
+- probes: none — the falsifiers are the three reference apps and the two-workload fixture
+- lens: none — not a floor task; own cold reread of RULES against the prompt text (amb1 PROMPT.md:13-14)
