@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Acceptance checks send a timestamp as Z and as +00:00, and compare it with the current UTC time
-status: build
+status: done
 risks: []
 scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/tests/test_timestamp_falsifier.py, add-method/CHANGELOG.md]
 gives: []
@@ -24,3 +24,11 @@ strategy: split the long sentence in two, the second naming the forms · check: 
 ## LOG
 - 2026-12-10 refreeze: scope named `CHANGELOG.md` at the repo root; the changelog is `add-method/CHANGELOG.md` (found at build, b5339e6). Path only, no rule or check changed. The budget cut took two unpinned words ("the session" in Subagents) after a first try hit the pin "installing what is missing in that same command"
 ## EVIDENCE
+verdict: PASS — the text holds on this commit; whether it changes behavior is goal-ab-2's question (CARD out:)
+- seal: freeze 407ead4 (`freeze(timestamp-falsifier)`), refreeze at b4698f8; `git diff <refreeze> HEAD -- .add/tasks/timestamp-falsifier.md add-method/tests/test_timestamp_falsifier.py` → empty
+- check: `python3 -m pytest -q tests/test_timestamp_falsifier.py` → 1 passed (red at the freeze)
+- regression: `cd add-method && python3 -m pytest -q` → 221 passed, 2 skipped: pins, STE, budget (2,100 words, 192 lines, both at the cap), tree identity
+- files changed since the freeze: the three SKILL.md trees, add-method/CHANGELOG.md, the task file — all inside the refrozen scope
+- residue: SKILL.md now sits exactly at the 2,100-word cap; the next sentence added needs a cut. The CHANGELOG's Unreleased section now opens with "Not adopted yet" (owner, 2026-12-10)
+- probes: none — text task; goal-ab-2 is the behavior check
+- lens: none — not a floor task
