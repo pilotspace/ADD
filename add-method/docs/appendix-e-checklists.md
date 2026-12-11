@@ -34,18 +34,18 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 ## Build
 
 - [ ] Every check in CHECKS passes.
-- [ ] No sealed file changed since the latest freeze or refreeze; any change of contract is a `refreeze(<slug>)` commit with its reason under `## LOG`.
+- [ ] Any change of contract went through `seal.sh refreeze`, with its reason under `## LOG` (and `--approved-by` when it loosens a check).
 - [ ] Every edit inside `scope:`; no `gives:` surface moved.
 - [ ] The `regression:` suite is green; the work is committed.
 
 ## Verify
 
-- [ ] `git diff <freeze> HEAD -- <sealed files>` prints nothing.
+- [ ] `seal.sh check <slug>` exits 0; every refreeze it lists is named in EVIDENCE.
 - [ ] `check:` and `regression:` ran fresh on a clean, committed tree; real exit codes and counts recorded.
 - [ ] Residue read: security, concurrency, architecture, plus the kind's lens (migration reversibility · rollback path · keyboard and screen-reader reach · retries and idempotency).
 - [ ] New code is wired: each new entry point has a production caller.
-- [ ] One to three refute probes derived from the sealed rules; a fresh subagent only for security work, a cold reread otherwise.
-- [ ] Exactly one verdict in `## EVIDENCE` — `PASS`, `RISK-ACCEPTED` (non-security, with reason and owner) or `HARD-STOP` — and the `verify(<slug>): <verdict>` commit made.
+- [ ] One to three refute probes derived from the sealed rules; a fresh subagent on every floor task, otherwise a self reread labelled as not independent.
+- [ ] Exactly one verdict in `## EVIDENCE` — `PASS`, `RISK-ACCEPTED` (non-security, with reason and a human owner; `status: review` until they accept) or `HARD-STOP` — and the `verify(<slug>): <verdict>` commit made.
 - [ ] A security finding is a `HARD-STOP` at the top of the report.
 
 ## Learn and report
@@ -65,7 +65,7 @@ A change is shippable only when all are true:
 - [ ] Rules stated, refusals named, every silence written as an assumption.
 - [ ] Every rule covered by a check that would fail without it.
 - [ ] The checks were red for the right reason before the build, and sealed in a `freeze` commit.
-- [ ] The sealed files are unchanged since the latest freeze or refreeze.
+- [ ] `seal.sh check` passes for every task in the release; `seal.sh audit` passes in CI.
 - [ ] Task checks and the full suite green, fresh, on the committed tree — with the output recorded.
 - [ ] Security, concurrency and architecture read; any security finding is a `HARD-STOP`.
 - [ ] Someone other than the builder tried to break it, for security, data or architecture work.

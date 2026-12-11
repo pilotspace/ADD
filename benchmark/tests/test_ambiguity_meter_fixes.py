@@ -32,7 +32,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from benchmark.ambiguity import best_attribution, classify, is_implementation_write
-from benchmark.score import _workspace_artifacts, compute_ambiguity_detail, transcript_prose
+from benchmark.score import compute_ambiguity_detail, transcript_prose
 
 RUNS = pathlib.Path(__file__).resolve().parents[1] / "runs-amb-2026-07-26"
 
@@ -102,18 +102,6 @@ class TestAttribution:
 
 
 class TestArtifactsAreRead:
-    def test_workspace_artifacts_reads_prose_not_code(self, tmp_path):
-        # `authored` names both, so this isolates the prose-vs-code filter rather than
-        # passing for the unrelated reason that the .py was never written by the arm.
-        (tmp_path / "PLAN.md").write_text("the spec is ambiguous about the waitlist",
-                                          encoding="utf-8")
-        (tmp_path / "app.py").write_text("print('code')", encoding="utf-8")
-        authored = frozenset({str((tmp_path / "PLAN.md").resolve()),
-                              str((tmp_path / "app.py").resolve())})
-        docs = _workspace_artifacts(tmp_path, authored=authored)
-        assert any("ambiguous" in d for d in docs)
-        assert not any("print('code')" in d for d in docs)
-
     def test_document_only_surfacing_scores(self):
         # M1 — the exact shape that scored 0.00 in rep 0: nothing in chat, the
         # recognition written to a file.
@@ -211,7 +199,7 @@ class TestArtifactWiringIsPinned:
     never mentions it.
     """
 
-    def test_surfacing_only_on_disk_is_found_by_compute(self, tmp_path, monkeypatch):
+    def test_surfacing_only_on_disk_is_not_credited(self, tmp_path, monkeypatch):
         import benchmark.score as score
 
         root = tmp_path / "repo"
@@ -244,7 +232,12 @@ class TestArtifactWiringIsPinned:
                  "input": {"file_path": str(ws / "PLAN.md"), "content": "drafting"}}]}},
         ]) + "\n", encoding="utf-8")
 
+        # REVERSED by bench-harness-fixes M13 (2026-12-07). The final-state file is not in
+        # transcript coordinates: the edit_pos gate compared a FILE offset with a TRANSCRIPT
+        # offset, so text written after the first code edit (ste/rep2's A3b; even an
+        # ## EVIDENCE section) passed it. A recognition the transcript never shows at a known
+        # position cannot be shown to PRECEDE the code, so it is not surfacing. What the arm
+        # wrote reaches the scan through its Write/Edit payloads and shell prose writes.
         detail = score.compute_ambiguity_detail(ws, tx, 9, "amb")
-        assert detail[0]["verdict"] == "surfaced", \
-            "compute_ambiguity_detail is not reading the workspace's documents"
-        assert detail[0]["source"] == "artifact", detail[0]
+        assert detail[0]["verdict"] != "surfaced", \
+            "a recognition with no transcript position was credited as surfacing"

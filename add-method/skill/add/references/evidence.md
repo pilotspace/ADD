@@ -1,7 +1,8 @@
 # Evidence — closing the loop from intent to production
 
-Read this when a task has `risks:`, a changed `gives:`, an agentic or nondeterministic feature, a
-release to tag, or an escaped defect. Ordinary work needs only SKILL.md.
+SKILL.md carries the risk → second-kind map for the common risks. Read this for a risk that map does
+not name, a changed `gives:`, an agentic or nondeterministic feature, a release to tag, or an escaped
+defect. Ordinary work needs only SKILL.md.
 
 The aim is **the least independent evidence that keeps intent intact across every handoff** —
 not the most tests, agents or artifacts. Every handoff below has a durable claim and a way to
@@ -63,16 +64,16 @@ not "how many tests?". Modes:
 | E3 contract | a consumer's expectation replayed on the provider | breaking another component |
 | E4 analyzer | a type checker, linter, security or architecture rule | structural and policy violations |
 | E5 mutation | mutate the code, expect a check to fail | hollow assertions |
-| E6 probe after build | written by a second reader after the code exists (§4) | overfitting the visible checks |
+| E6 probe after build | written by the refuter after the code exists (§4), on top of the sealed bypass check | overfitting the visible checks |
 | E7 regression | the relevant host suite | collateral damage |
 | E8 runtime | a monitor or canary after release (§10) | what no test environment shows |
 
 Every task has E1 and E7. Each rule touching a `risks:` item adds one mode that fails independently
-of the first, by risk:
+of the first, by risk (SKILL.md's Direction carries the first four rows; name the mode in the check's kind slot):
 
 | risk | add |
 |---|---|
-| authorization, privilege | E6 bypass probe · E1 negative path for the anonymous and wrong-actor caller |
+| authorization, privilege | E1 bypass check, sealed at Direction (the anonymous and the wrong-actor caller) · E6 probe after build |
 | data, migration | E2 round-trip (migrate → rollback → migrate) · E7 on real-shaped fixtures |
 | compatibility, a `gives:` surface | E3 on each consumer (§6) |
 | concurrency | E2 with interleavings · a stress probe |
@@ -87,9 +88,9 @@ A high-risk rule backed by one mode only is allowed — but say so as an ASSUMPT
 
 "Don't look at the hidden tests" is not a boundary. What works without infrastructure:
 
-- **Probes written after the build.** At refute, the counter-lens (a fresh subagent for security work;
-  your own cold reread otherwise) reads the task file first, then the diff, and writes 1–3 probes into
-  `.add/tasks/<slug>.probes/` (or a scratch test file). The builder wrote the code before the
+- **Probes written after the build.** At refute, the counter-lens (a fresh subagent on every floor task;
+  your own reread otherwise, recorded as `lens: self (not independent)`) reads the task file first, then the diff, and writes 1–3 probes into
+  `.add/probes/<slug>/`. The builder wrote the code before the
   probes existed, so it could not overfit them. Run them once; record each command and result under
   `probes:` in EVIDENCE. A probe that fails is a defect.
 - **Holdout for long work.** For a milestone of many tasks, a second reader can write held-out
@@ -160,8 +161,8 @@ For an agent that acts, acceptance = outcome + permitted path + side-effect boun
 
 ADD never holds deployment credentials; it binds to what the pipeline produced.
 
-- Tag only a commit where every task since the previous tag ends in a `verify(` commit with PASS or
-  RISK-ACCEPTED, and no code landed after its verify without its own task:
+- Tag only a commit where every task since the previous tag ends in a `verify(` commit and sits at
+  `status: done` (PASS, or RISK-ACCEPTED a human accepted), and every other commit carries a `lane: quick` line:
   `git log --oneline <last-tag>..HEAD` — every change should trace to a task and its verify.
 - When the pipeline gives you a build identity (CI run URL, artifact or image digest, lockfile
   digest), write it into the milestone's EXIT evidence or the release notes next to the tag. Then a

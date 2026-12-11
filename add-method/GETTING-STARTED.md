@@ -100,8 +100,7 @@ cat .add/tasks/transfer-own-accounts.md                  # rules, assumptions, c
 
 ```bash
 # was anything sealed changed after the seal?
-F=$(git log -1 --format=%H --grep='freeze(transfer-own-accounts)')
-git diff $F HEAD -- .add/tasks/transfer-own-accounts.md tests/     # the task's check files
+sh .claude/skills/add/scripts/seal.sh check transfer-own-accounts     # exit 0, and every refreeze listed
 ```
 
 The `## EVIDENCE` section names the exact commands and the commit they ran on — re-run them to see

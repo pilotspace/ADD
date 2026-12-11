@@ -6,6 +6,37 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+> **Adopted.** goal-ab-2 (n=12 per workload, 90% bootstrap rule sealed before the runs) says adopt the trim, the goal block and the timestamp sentence together against dce7d4f: goals bounded 0 → 1.0, observable 0 → 0.92, scope, core, trust and cost within their margins (benchmark/results/2026-12-goal-ab-2.md). At n=12 the rule catches large losses only.
+
+### Changed
+- **The seal is a script, not a sentence.** `skill/add/scripts/seal.sh` (POSIX sh + git, nothing to
+  install) runs `freeze`, `refreeze`, `check`, `verify`, `accept` and `audit`. Freeze refuses a green run
+  or an import error, commits the stubs, sets `status: build` and tags `add/<slug>/freeze`. Refreeze
+  re-runs the changed checks red on the freeze's code and refuses to drop a check id or assertions
+  without `--approved-by <human>`. Check compares sealed files with the last seal tag, so it survives a
+  squash merge. Only a human runs `accept`; `audit` (for CI) fails a self-accepted risk, a floor task
+  without a fresh second reader or refute probes, and a data risk without `rollback:`.
+- **Floor work is decided by data:** PROJECT.md `floor_paths:` and a non-empty `gives:`; every floor
+  task gets the fresh second reader and the refuter. Turn budgets count them.
+- **Team rules** in `references/format.md` § Team: a branch per task, pushed seal tags, dependency
+  lockfile diffs in EVIDENCE, `lane: quick` lines on Quick commits, a CI workflow, a fixed report
+  shape (also in the PR body). Explore findings live in `<slug>.findings.md`, committed as they come.
+- **The agent can no longer pass its own controls alone.** From an independent review of the skill:
+  the failing run is kept in `.add/tasks/<slug>.red`; the seal is checked from the first `freeze(` and
+  every refreeze is listed, with a loosened check capping the verdict at RISK-ACCEPTED; RISK-ACCEPTED
+  leaves the task at `status: review` until its human owner accepts; the second reader on floor work
+  is a fresh subagent, and a self reread is labelled as not independent. Not benchmarked.
+- **SKILL.md and references agree.** `kind:` in the inline template, `sensitivity:` removed, LOG
+  rule matches practice, "beat" defined, the skill description shortened.
+- **Each acceptance check makes its own data.** A new rule never breaks an old fixture. In goal-ab-2, 4 of 6 wm2 builds refroze to repair colliding fixtures. Measured on wm2 (6 runs): fixture refreezes 4/6 → 1/6, turns 119 → 94, cost $2.27 → $1.79.
+- **Acceptance checks name both timestamp forms.** "With and without an offset" now reads `Z` and `+00:00`, compared with the current UTC time. In goal-ab, 2 of 8 new-arm amb1 builds refused `+00:00` or crashed comparing it with a naive now, under the abstract rule. Two words cut elsewhere keep SKILL.md at 2,100 words.
+- **The task CARD is a goal block: `goal:` · `why:` · `out:` · `done-when:`.** `goal:` is one outcome, true when done; two outcomes are two tasks. `out:` names what the request leaves for later, and Build stays out of it as it stays inside `scope:`. Each `done-when:` item is a check id or a measured threshold, and a PASS answers each one. A changed goal is a reason to refreeze. The old one-line `goal: · why:` CARD still reads. Baseline: 0 of 38 benchmark CARDs named a limit or a done signal. Measured in goal-ab (milestone goal-setup).
+- **SKILL.md follows ASD-STE100 Simplified Technical English.** Every prose sentence is at most 25 words, every paragraph at most 6 sentences, and the non-approved modals (`should`, `could`, `would`, `might`) are gone. Same sections, artifact names and record fields; no word growth (2209 → 2208). Guarded by `tests/test_ste100.py`. Not re-benchmarked.
+- **Persona routing greps installed frontmatter.** SKILL.md gives one command, `grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md`, and no longer names the 7,000-word persona index. Only when that grep prints nothing does it send the model to `references/personas.md`, which names the index. Two earlier builds kept the index path in SKILL.md behind a condition; the model read it at orient in 5 of 8 runs either way. With no path in SKILL.md, the index was read in 1 of 8 runs and installed personas were consulted in 5 of 8, against 2 of 8 before (`benchmark/results/2026-12-persona-routing.md`). Guarded by `tests/test_persona_routing.py`.
+- **SKILL.md is shorter.** The trim took it from 2,205 words and 200 lines to 2,026 and 186, with every pinned behavior kept; with the goal block and the timestamp sentence it ships at 2,100 words and 192 lines. `observes:` moved from Milestones prose into the task template's PLAN block, and the non-security second reader records its reread in `lens:` instead of an unrecorded "cold reread". Guarded by `tests/test_skill_trim.py`.
+- **The least-privilege default covers reads.** A silent *who* now means only the owner acts on a record *or sees it*, and an unscoped list returns the caller's own. Plans had applied it to DELETE only: on the amb1 benchmark, `GET /bookings` showed every caller's bookings in 39 of 40 runs, 36 of them without a written assumption (`benchmark/results/2026-12-plan-calibration.md`). Guarded by `tests/test_least_privilege_reads.py`.
+- **The risk → second-evidence map moved into SKILL.md.** The CHECKS bullet now names a second check kind for authorization, data, a `gives:` surface and concurrency, and says to record one kind only as an ASSUMPTION. It was only in `references/evidence.md`, read in 2 of 21 benchmark runs; 0 of 9 risk tasks under the shipped skill named a second kind. Words held at the 2,209 ceiling by trimming duplicated lines. On 8 runs, 6 of 8 risk tasks named a second kind (`benchmark/results/2026-12-evidence-inline.md`). Guarded by `tests/test_evidence_inline.py`.
+
 ## [4.1.0] — 2026-10-07
 
 ### Changed

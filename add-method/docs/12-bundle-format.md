@@ -16,10 +16,14 @@ The canonical definition ships with the skill, in `references/format.md`; this c
   specs/<lens>.md        domain · system · experience · quality · method
   milestones/<slug>.md
   tasks/<slug>.md
+  tasks/<slug>.red       the failing runs — written by seal.sh, never edited
+  tasks/<slug>.seal      the sealed paths — written by seal.sh
+  tasks/<slug>.findings.md   an explore task's findings, committed as they come
+  probes/<slug>/         refute probes, written after the build
   personas/<name>.md     optional expert lenses
 ```
 
-Slugs are kebab-case and stable, because commits refer to them: `freeze(<slug>)`, `refreeze(<slug>)`, `verify(<slug>)`.
+Slugs are kebab-case and stable, because commits and tags refer to them: `freeze(<slug>)`, `refreeze(<slug>)`, `verify(<slug>)`, `accept(<slug>)`, and the tags `add/<slug>/freeze`, `add/<slug>/refreeze-<n>`, `add/<slug>/verify`. The commands live in `.claude/skills/add/scripts/seal.sh`.
 
 ## PROJECT.md
 
@@ -31,6 +35,7 @@ goal: <one line — what this project is for>
 invariants:                  # bind every change, Quick included; [] when none yet
   - <a property no change may break>
 test_cmd: <the full suite command>
+floor_paths: [src/auth/*, migrations/*]   # a task whose scope: touches one is floor work
 stage: prototype | mvp | production
 ---
 ## CARD
@@ -47,10 +52,9 @@ One file per task, the unit the loop runs on.
 ---
 type: Task
 title: <title>
-status: direction | build | done | dropped
+status: direction | build | review | done | dropped
 milestone: <slug>            # omit when standalone
 kind: feature | fix | refactor | explore | docs | test | data | infra | ui | security | release | integration
-sensitivity: none | security | data | architecture
 scope: [src/auth/session.py, tests/auth/test_session_expiry.py]
 gives:
   - S1 POST /sessions -> 201 {id, expires_at}
@@ -102,7 +106,8 @@ verdict: PASS
 
 Rules for the lifecycle:
 
-- `status:` moves `direction → build` in the freeze commit and `build → done` in the verify commit. A `HARD-STOP` leaves it at `build`. A `dropped` task carries `dropped: <reason>` in its CARD.
+- `status:` moves `direction → build` in the freeze commit. The verify commit sets `done` on `PASS` and `review` on `RISK-ACCEPTED`; only the named human owner moves `review` to `done`. A `HARD-STOP` leaves it at `build`.
+- `<slug>.red` holds the output of the failing run, committed with the freeze and never edited. A `dropped` task carries `dropped: <reason>` in its CARD.
 - `## EDGES` is optional: `E<n> Given <state> · When <action> · Then <result>` — readable examples. A written edge needs a check that covers it.
 - An explore task (`kind: explore`) carries `## QUESTIONS`, `## BUDGET` and `## FINDINGS` instead of RULES and CHECKS — see [19 · Explore](./19-dynamic-workflow.md).
 - `gives:` lists the surfaces other code depends on; `needs:` cites another task's surfaces. When a sealed `gives:` changes, every task that `needs:` it is re-verified.

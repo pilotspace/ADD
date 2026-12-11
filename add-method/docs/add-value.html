@@ -464,11 +464,11 @@ footer { padding: 24px 0 64px; color: var(--muted); font-size: 13px; }
 
   // terminal
   var lines = [
-    ["prompt", "$ git diff $(git log -1 --format=%H --grep='freeze(booking-api)') HEAD -- .add/tasks/booking-api.md tests/"],
-    ["quiet", "(no output — the seal is intact)"],
+    ["prompt", "$ sh .claude/skills/add/scripts/seal.sh check booking-api"],
+    ["quiet", "seal intact: booking-api"],
     ["prompt", "$ python -m pytest -q"],
     ["ok", data.evidence.example + " passed"],
-    ["prompt", "$ git commit -m 'verify(booking-api): PASS'"],
+    ["prompt", "$ sh .claude/skills/add/scripts/seal.sh verify booking-api PASS"],
     ["quiet", "EVIDENCE: freeze sha · head sha · commands · exit codes · counts · probes"]
   ];
   var term = document.getElementById("term"), typed = false;

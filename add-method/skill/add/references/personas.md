@@ -25,7 +25,7 @@ A persona can add a requirement (a rollback proof, a negative-path check); it ca
 ---
 type: Persona
 title: <the lens, in a phrase>
-flow: design, build, verify        # the beats it serves
+flow: design, build, verify        # the beats it serves (design = Direction)
 task-kinds: feature, security
 covers-risks: [authorization, privilege-boundary, secrets]
 evidence: [negative-path acceptance, bypass probe, untouched anonymous flow]
@@ -40,11 +40,12 @@ not-when: <when not to>
 
 ## Routing — pick the lens
 
-1. **Fingerprint** — from the task you already wrote: the beat (design · build · verify), `kind`,
+1. **Fingerprint** — from the task you already wrote: the beat (`design` is Direction · `build` · `verify`), `kind`,
    and `risks:`. Nothing extra to fill in.
-2. **Candidates** — `.add/personas/` first (project scars beat generic knowledge); nothing there →
-   `.add/personas-index/use-when.md` in the teacher corpus, read the matching source as a lens; nothing
-   fits → proceed with no persona. A wrong lens is worse than none.
+2. **Candidates** — `.add/personas/` first (project scars beat generic knowledge). Read only their
+   frontmatter: `grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md`.
+   If the grep prints nothing, read `.add/personas-index/use-when.md` for the teacher corpus; read the matching
+   source as a lens. Never read the index when the grep found personas: it costs about 7,000 words. Nothing fits → proceed with no persona. A wrong lens is worse than none.
 3. **Lead lens** — the candidate whose `flow:` includes the beat and whose `covers-risks:` covers
    the most of the task's `risks:`; ties go to the one with the better yield in past `lens:` lines
    (below), then to the narrower `use-when:`.

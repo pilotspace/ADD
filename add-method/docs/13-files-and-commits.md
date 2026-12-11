@@ -21,19 +21,19 @@ In Claude Code, `/add status` asks the skill to do the above and summarize.
 
 | commit message | when | what it contains |
 |---|---|---|
-| `freeze(<slug>): <goal>` | end of Direction, checks red | the task file (`status: build`) and every check file named in CHECKS — the seal |
-| `refreeze(<slug>): <why>` | the contract was wrong and changed | the edited task file and checks, with the reason under `## LOG` |
+| `freeze(<slug>): <goal>` | end of Direction, checks red (`seal.sh freeze`) | the task file (`status: build`), checks, stubs, `<slug>.red`, `<slug>.seal` — tag `add/<slug>/freeze` |
+| `refreeze(<slug>): <why>` | the contract was wrong and changed (`seal.sh refreeze`) | the edited task file and checks, the re-run red; `Approved-by:` when it loosens — tag `add/<slug>/refreeze-<n>` |
 | *(ordinary commits)* | during Build | code and non-sealed tests, any message style the repo uses |
-| `verify(<slug>): <verdict>` | end of Verify | the task file with `## EVIDENCE` written and `status: done` (or `build` on a `HARD-STOP`) |
-| `<type>(<scope>): <what>` | a Quick change | the test and the fix, with a one-line why |
+| `verify(<slug>): <verdict>` | end of Verify (`seal.sh verify`) | the task file with `## EVIDENCE`; `status: done` on PASS, `review` on RISK-ACCEPTED, `build` on HARD-STOP; `.add/probes/<slug>/` |
+| `accept(<slug>): <name>` | a human accepts a RISK-ACCEPTED task (`seal.sh accept`) | `status: review → done` |
+| `<type>(<scope>): <what>` | a Quick change | the test and the fix; the body carries `lane: quick — <why>` |
 
-An Explore task uses the same `freeze` and `verify` commits; its `## FINDINGS` are committed with the verify commit.
+An Explore task uses the same `freeze` and `verify` commits; its findings live in `.add/tasks/<slug>.findings.md`, committed as they come.
 
 ## The seal check
 
 ```bash
-F=$(git log -1 --format=%H --grep='freeze(<slug>)')     # also matches the latest refreeze(<slug>)
-git diff $F HEAD -- .add/tasks/<slug>.md <check files>   # must print nothing
+sh .claude/skills/add/scripts/seal.sh check <slug>     # exit 0: sealed files unchanged since the last seal point; lists every refreeze
 ```
 
 ## The fresh run

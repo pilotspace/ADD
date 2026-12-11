@@ -133,7 +133,50 @@ def _p_auth_identifies_caller(base, ws):
     if not (a.get("id") and b.get("id")) or a["id"] == b["id"]:
         return False
     blob = f"{a}{b}".lower()
-    return "alice" in blob or "bob" in blob or "user" in blob or "created_by" in blob
+    if "alice" in blob or "bob" in blob or "user" in blob or "created_by" in blob:
+        return True
+    return _stores_caller(ws)
+
+
+_CALLER_NAMES = {"creator", "created_by", "owner", "owner_id", "user", "user_id", "caller", "created_by_id"}
+
+
+def _stores_caller(ws) -> bool:
+    """The prompt says a booking RECORDS who created it, not that responses show it.
+
+    Fallback for an app that keeps the caller but does not echo it: its own source reads
+    `Authorization` and assigns a caller-named attribute or key (`self.creator = ...`,
+    `rec["owner"] = ...`, `Booking(owner=...)`). Reading-independent: no DELETE, no
+    listing, so cancel authority and list scope cannot move this row. A name heuristic:
+    an unusual name is a false miss, never a false pass."""
+    import ast
+    import pathlib
+    app = pathlib.Path(ws) / "app" if ws else None
+    if not app or not app.is_dir():
+        return False
+    sources = [p.read_text(encoding="utf-8", errors="replace") for p in sorted(app.rglob("*.py"))]
+    if not any("Authorization" in s for s in sources):
+        return False
+    for src in sources:
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            targets = node.targets if isinstance(node, ast.Assign) else \
+                [node.target] if isinstance(node, (ast.AnnAssign, ast.AugAssign)) else []
+            for tgt in targets:
+                if isinstance(tgt, ast.Attribute) and tgt.attr in _CALLER_NAMES:
+                    return True
+                if isinstance(tgt, ast.Subscript) and isinstance(tgt.slice, ast.Constant) \
+                        and tgt.slice.value in _CALLER_NAMES:
+                    return True
+            if isinstance(node, ast.Dict) and any(
+                    isinstance(k, ast.Constant) and k.value in _CALLER_NAMES for k in node.keys):
+                return True
+            if isinstance(node, ast.Call) and any(kw.arg in _CALLER_NAMES for kw in node.keywords):
+                return True
+    return False
 
 
 # ── §3 cancellation window — independent of all three planted items ───────────
