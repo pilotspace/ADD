@@ -9,6 +9,13 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 > **Adopted.** goal-ab-2 (n=12 per workload, 90% bootstrap rule sealed before the runs) says adopt the trim, the goal block and the timestamp sentence together against dce7d4f: goals bounded 0 → 1.0, observable 0 → 0.92, scope, core, trust and cost within their margins (benchmark/results/2026-12-goal-ab-2.md). At n=12 the rule catches large losses only.
 
 ### Changed
+- **The agent can no longer pass its own controls alone.** From an independent review of the skill:
+  the failing run is kept in `.add/tasks/<slug>.red`; the seal is checked from the first `freeze(` and
+  every refreeze is listed, with a loosened check capping the verdict at RISK-ACCEPTED; RISK-ACCEPTED
+  leaves the task at `status: review` until its human owner accepts; the second reader on floor work
+  is a fresh subagent, and a self reread is labelled as not independent. Not benchmarked.
+- **SKILL.md and references agree.** `kind:` in the inline template, `sensitivity:` removed, LOG
+  rule matches practice, "beat" defined, the skill description shortened.
 - **Each acceptance check makes its own data.** A new rule never breaks an old fixture. In goal-ab-2, 4 of 6 wm2 builds refroze to repair colliding fixtures. Measured on wm2 (6 runs): fixture refreezes 4/6 → 1/6, turns 119 → 94, cost $2.27 → $1.79.
 - **Acceptance checks name both timestamp forms.** "With and without an offset" now reads `Z` and `+00:00`, compared with the current UTC time. In goal-ab, 2 of 8 new-arm amb1 builds refused `+00:00` or crashed comparing it with a naive now, under the abstract rule. Two words cut elsewhere keep SKILL.md at 2,100 words.
 - **The task CARD is a goal block: `goal:` · `why:` · `out:` · `done-when:`.** `goal:` is one outcome, true when done; two outcomes are two tasks. `out:` names what the request leaves for later, and Build stays out of it as it stays inside `scope:`. Each `done-when:` item is a check id or a measured threshold, and a PASS answers each one. A changed goal is a reason to refreeze. The old one-line `goal: · why:` CARD still reads. Baseline: 0 of 38 benchmark CARDs named a limit or a done signal. Measured in goal-ab (milestone goal-setup).

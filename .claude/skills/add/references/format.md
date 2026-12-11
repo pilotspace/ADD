@@ -38,10 +38,9 @@ next: <the next piece of work>
 ---
 type: Task
 title: <title>
-status: direction | build | done | dropped
+status: direction | build | review | done | dropped
 milestone: <slug>            # omit when standalone
 kind: feature | fix | refactor | explore | docs | test | data | infra | ui | security | release | integration
-sensitivity: none | security | data | architecture
 risks: [authorization, compatibility]   # failure classes this change could cause; [] when none
 scope: [src/auth/session.py, tests/auth/test_session_expiry.py]
 gives:
@@ -62,7 +61,6 @@ done-when: C2, C3 (the refusals)
 
 ## ASSUMPTIONS
 - A1 [when] the boundary second is not specified → `expires_at` itself is already expired → one second of access
-- A2 [who] n/a · sessions are per-user; no cross-user surface
 
 ## PLAN
 strategy: compare against a clock port, not the wall clock
@@ -76,11 +74,13 @@ observes: R:EXPIRED → auth_refused_total{reason="expired"} · alert if 0 for 2
 - C3 covers: R:REVOKED · acceptance · tests/auth/test_session_expiry.py::test_pre_reset_session_refused · falsifier: checks expiry only
 
 ## LOG
+- second reader (fresh subagent): "R:REVOKED may be read as any reset, not the user's own" → held; rule names the user's own reset
 - refreeze: C2 aimed at the wrong clock; now uses the injected clock
 
 ## EVIDENCE
 freeze: 3f2a91c · head: 8be0d44
-seal: git diff 3f2a91c 8be0d44 -- .add/tasks/session-expiry.md tests/auth/test_session_expiry.py → empty
+red: .add/tasks/session-expiry.red → 2 failed on assertions (C2, C3), 1 passed (C1)
+seal: git diff 3f2a91c 8be0d44 -- .add/tasks/session-expiry.* tests/auth/test_session_expiry.py → only refreeze 5c1e0aa (C2 clock; not loosened)
 check: `pytest tests/auth/test_session_expiry.py` → exit 0 · 2 passed
 regression: `pytest` → exit 0 · 318 passed
 consumers: S1 unchanged → none
@@ -90,11 +90,13 @@ lens: build=feature-builder · refute=security-reviewer (counter) · found: 0 co
 verdict: PASS
 ```
 
-- `status:` moves `direction → build` in the freeze commit and `build → done` in the verify commit;
-  a HARD-STOP leaves it at `build`. `dropped` carries `dropped: <reason>` in the CARD.
+- `status:` moves `direction → build` in the freeze commit. The verify commit sets `done` on PASS and
+  `review` on RISK-ACCEPTED; only the named human owner moves `review` to `done`. A HARD-STOP leaves it at `build`. `dropped` carries `dropped: <reason>` in the CARD.
 - `## EDGES` is optional: `E<n> Given <state> · When <action> · Then <result>` — readable examples.
   A written edge needs a check that covers it.
-- `## LOG` changes only in a `refreeze(<slug>)` commit. `## EVIDENCE` is written once, at verify.
+- `## LOG` is written at Direction (the second reader's findings) and changes after the seal only in a
+  `refreeze(<slug>)` commit. `## EVIDENCE` is written once, at verify.
+- `<slug>.red` is the output of the failing run, committed with the freeze. It is never edited.
 - An explore task (`kind: explore`) carries `## QUESTIONS`, `## BUDGET` and `## FINDINGS` instead of
   RULES/CHECKS — see `explore.md`.
 

@@ -34,10 +34,10 @@ refreeze with the corrected question rather than rewriting the sealed one silent
 
 ## 4 · Verify and verdict
 
-Seal intact: `git diff <freeze> HEAD -- .add/tasks/<slug>.md` prints nothing (FINDINGS and EVIDENCE
+Seal intact: `git diff <first freeze> HEAD -- .add/tasks/<slug>.md` shows only `refreeze(` changes (FINDINGS and EVIDENCE
 stay uncommitted until the verify commit). Every question answered or declared unanswered, every
 answer cited, each answer good enough to decide on. Verdict in `## EVIDENCE`:
-`PASS` (answered and cited) · `RISK-ACCEPTED` (partial, stated plainly) · `HARD-STOP` (a security
+`PASS` (answered and cited) · `RISK-ACCEPTED` (partial, stated plainly; `status: review` until its owner accepts) · `HARD-STOP` (a security
 finding). Commit `verify(<slug>): <verdict>` together with the FINDINGS.
 
 ## 5 · Hand off

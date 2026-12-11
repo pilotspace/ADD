@@ -88,8 +88,8 @@ A high-risk rule backed by one mode only is allowed — but say so as an ASSUMPT
 
 "Don't look at the hidden tests" is not a boundary. What works without infrastructure:
 
-- **Probes written after the build.** At refute, the counter-lens (a fresh subagent for security work;
-  your own cold reread otherwise) reads the task file first, then the diff, and writes 1–3 probes into
+- **Probes written after the build.** At refute, the counter-lens (a fresh subagent for security work or any
+  `risks:`; your own reread otherwise, recorded as `lens: self (not independent)`) reads the task file first, then the diff, and writes 1–3 probes into
   `.add/tasks/<slug>.probes/` (or a scratch test file). The builder wrote the code before the
   probes existed, so it could not overfit them. Run them once; record each command and result under
   `probes:` in EVIDENCE. A probe that fails is a defect.
@@ -161,8 +161,8 @@ For an agent that acts, acceptance = outcome + permitted path + side-effect boun
 
 ADD never holds deployment credentials; it binds to what the pipeline produced.
 
-- Tag only a commit where every task since the previous tag ends in a `verify(` commit with PASS or
-  RISK-ACCEPTED, and no code landed after its verify without its own task:
+- Tag only a commit where every task since the previous tag ends in a `verify(` commit and sits at
+  `status: done` (PASS, or RISK-ACCEPTED that its owner accepted), and no code landed after its verify without its own task:
   `git log --oneline <last-tag>..HEAD` — every change should trace to a task and its verify.
 - When the pipeline gives you a build identity (CI run URL, artifact or image digest, lockfile
   digest), write it into the milestone's EXIT evidence or the release notes next to the tag. Then a
