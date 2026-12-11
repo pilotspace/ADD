@@ -19,6 +19,13 @@ TAGS() {  # seal points in order: freeze, then refreeze-1, -2, … (numeric)
   git tag -l "add/$1/freeze"
   git tag -l "add/$1/refreeze-*" | awk -F- '{print $NF "\t" $0}' | sort -n | cut -f2
 }
+POINTS() {  # seal-point commits, oldest first: the tags, or (no tags fetched) the commit subjects
+  if [ -n "$(git tag -l "add/$1/freeze")" ]; then
+    for tg in $(TAGS "$1"); do git rev-parse "$tg^{commit}"; done
+  else
+    git log --reverse --format='%H%x09%s' | awk -F'\t' -v a="freeze($1)" -v b="refreeze($1)" 'index($2,a)==1 || index($2,b)==1 {print $1}'
+  fi
+}
 
 # The commit a seal point names: its tag, else the first commit whose subject starts with it.
 point_commit() {  # $1 slug $2 kind(freeze|refreeze-n)
@@ -55,7 +62,7 @@ run_red() {  # $1 check cmd $2 out file $3 label → 0 when red for the right re
 }
 
 set_status() {  # $1 file $2 from-regex $3 to
-  awk -v f="$2" -v t="$3" 'BEGIN{done=0} !done && $0 ~ "^status: (" f ")$" {print "status: " t; done=1; next} {print}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
+  awk -v f="$2" -v t="$3" 'BEGIN{done=0} !done && $0 ~ "^status: *(" f ")[ \t]*(#.*)?$" {print "status: " t; done=1; next} {print}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
 }
 
 cmd=${1:-}; [ $# -gt 0 ] && shift
@@ -67,6 +74,8 @@ freeze)
   [ -n "$(point_commit "$slug" freeze 2>/dev/null)" ] && die 2 "$slug is already frozen: use refreeze"
   checks="" stubs="" side=c
   for a in "$@"; do if [ "$a" = -- ]; then side=s; elif [ $side = c ]; then checks="$checks $a"; else stubs="$stubs $a"; fi; done
+  for f in $checks $stubs; do [ -e "$f" ] || die 1 "$f not found"; done
+  [ -n "$checks" ] || die 1 "name at least one check file"
   red=".add/tasks/$slug.red"; : >"$red"
   run_red "$chk" "$red" "freeze"; r=$?
   [ $r = 2 ] && { rm -f "$red"; die 2 "refused: the checks pass — a seal needs them red"; }
@@ -82,7 +91,7 @@ refreeze)
   slug=$1 chk=$2 why=$3; shift 3; t=$(task "$slug"); appr="" files=""
   while [ $# -gt 0 ]; do case $1 in --approved-by) appr=${2:-}; shift 2;; *) files="$files $1"; shift;; esac; done
   F=$(point_commit "$slug" freeze) || true; [ -n "${F:-}" ] || die 1 "$slug was never frozen"
-  last=$(TAGS "$slug" | tail -1); prev=$(git rev-parse -q --verify "refs/tags/$last^{commit}" 2>/dev/null || echo "$F")
+  prev=$(POINTS "$slug" | tail -1); prev=${prev:-$F}
   seal=".add/tasks/$slug.seal"
   for f in $files; do grep -qxF "$f" "$seal" || echo "$f" >>"$seal"; done
   # shellcheck disable=SC2046
@@ -103,7 +112,7 @@ refreeze)
   git worktree remove --force "$wt"
   [ $r = 2 ] && { git reset -q; die 2 "refused: the changed checks pass on the pre-build code — they prove nothing"; }
   [ $r = 3 ] && { git reset -q; die 2 "refused: red on an import or syntax error (see $red)"; }
-  n=$(( $(TAGS "$slug" | grep -c refreeze) + 1 ))
+  n=$(( $(POINTS "$slug" | wc -l) ))
   msg="refreeze($slug): $why"; [ -n "$loose" ] && msg="$msg
 
 Loosened: $loose
@@ -114,7 +123,7 @@ check)
   slug=$1; t=$(task "$slug"); seal=".add/tasks/$slug.seal"; bad=0
   F=$(point_commit "$slug" freeze) || true; [ -n "${F:-}" ] || die 3 "no freeze for $slug"
   [ -s ".add/tasks/$slug.red" ] || { echo "MISSING .add/tasks/$slug.red"; bad=1; }
-  last=$(TAGS "$slug" | tail -1); L=$(git rev-parse -q --verify "refs/tags/$last^{commit}" 2>/dev/null || echo "$F")
+  L=$(POINTS "$slug" | tail -1); L=${L:-$F}
   [ -f "$seal" ] || die 3 "no $seal (frozen before seal.sh?)"
   while read -r p; do
     [ -n "$p" ] || continue
@@ -126,9 +135,9 @@ check)
       git diff --quiet "$L" -- "$p" || { echo "CHANGED $p (outside a refreeze)"; bad=1; }
     fi
   done <"$seal"
-  for tg in $(TAGS "$slug" | grep refreeze); do
-    body=$(git log -1 --format=%B "$tg")
-    echo "REFREEZE $tg: $(echo "$body" | head -1)"
+  for c in $(POINTS "$slug" | tail -n +2); do
+    body=$(git log -1 --format=%B "$c")
+    echo "REFREEZE $(git tag --points-at "$c" | grep "^add/$slug/refreeze" || git rev-parse --short "$c"): $(echo "$body" | head -1)"
     echo "$body" | grep -q '^Loosened:' && { echo "$body" | grep -q '^Approved-by: .' || { echo "  LOOSENED WITHOUT APPROVAL"; bad=1; }; echo "  $(echo "$body" | grep -E '^(Loosened|Approved-by):' | tr '\n' ' ')"; }
   done
   [ $bad = 0 ] && echo "seal intact: $slug (freeze $(git rev-parse --short "$F"), last seal point $(git rev-parse --short "$L"))"

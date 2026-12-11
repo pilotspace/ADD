@@ -194,3 +194,27 @@ def test_dropping_a_check_id_needs_a_human_name(repo):
     write(repo, "check_c.py", "from calc import f\nassert f() == 1  # C1\nassert f() == 1\n")
     r = sh(repo, "refreeze", "one", CHECK, "C2 duplicates C1", "check_c.py", ok=False)
     assert r.returncode == 2 and "checks removed: C2" in r.stderr
+
+
+def test_freeze_sets_build_even_with_a_comment_on_status(repo):
+    t = (repo / ".add/tasks/one.md").read_text().replace("status: direction", "status: direction   # → build at the seal")
+    write(repo, ".add/tasks/one.md", t)
+    frozen(repo)
+    assert "status: build" in (repo / ".add/tasks/one.md").read_text()
+
+
+def test_check_without_tags_still_honours_refreezes(repo):
+    """CI that does not fetch tags falls back to commit subjects, refreezes included."""
+    frozen(repo)
+    write(repo, "check_c.py", "from calc import f\nassert f() == 1\nassert f() is not None\n")
+    sh(repo, "refreeze", "one", CHECK, "also not None", "check_c.py")
+    for tag in git(repo, "tag", "-l").split():
+        git(repo, "tag", "-d", tag)
+    out = sh(repo, "check", "one").stdout
+    assert "seal intact" in out and "refreeze(one): also not None" in out
+
+
+def test_freeze_refuses_a_missing_file_before_touching_anything(repo):
+    r = sh(repo, "freeze", "one", CHECK, "nope.py", ok=False)
+    assert r.returncode == 1 and "nope.py not found" in r.stderr
+    assert "status: direction" in (repo / ".add/tasks/one.md").read_text()
