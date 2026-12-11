@@ -47,10 +47,9 @@ One file per task, the unit the loop runs on.
 ---
 type: Task
 title: <title>
-status: direction | build | done | dropped
+status: direction | build | review | done | dropped
 milestone: <slug>            # omit when standalone
 kind: feature | fix | refactor | explore | docs | test | data | infra | ui | security | release | integration
-sensitivity: none | security | data | architecture
 scope: [src/auth/session.py, tests/auth/test_session_expiry.py]
 gives:
   - S1 POST /sessions -> 201 {id, expires_at}
@@ -102,7 +101,8 @@ verdict: PASS
 
 Rules for the lifecycle:
 
-- `status:` moves `direction → build` in the freeze commit and `build → done` in the verify commit. A `HARD-STOP` leaves it at `build`. A `dropped` task carries `dropped: <reason>` in its CARD.
+- `status:` moves `direction → build` in the freeze commit. The verify commit sets `done` on `PASS` and `review` on `RISK-ACCEPTED`; only the named human owner moves `review` to `done`. A `HARD-STOP` leaves it at `build`.
+- `<slug>.red` holds the output of the failing run, committed with the freeze and never edited. A `dropped` task carries `dropped: <reason>` in its CARD.
 - `## EDGES` is optional: `E<n> Given <state> · When <action> · Then <result>` — readable examples. A written edge needs a check that covers it.
 - An explore task (`kind: explore`) carries `## QUESTIONS`, `## BUDGET` and `## FINDINGS` instead of RULES and CHECKS — see [19 · Explore](./19-dynamic-workflow.md).
 - `gives:` lists the surfaces other code depends on; `needs:` cites another task's surfaces. When a sealed `gives:` changes, every task that `needs:` it is re-verified.

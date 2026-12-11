@@ -32,8 +32,8 @@ An Explore task uses the same `freeze` and `verify` commits; its `## FINDINGS` a
 ## The seal check
 
 ```bash
-F=$(git log -1 --format=%H --grep='freeze(<slug>)')     # also matches the latest refreeze(<slug>)
-git diff $F HEAD -- .add/tasks/<slug>.md <check files>   # must print nothing
+F=$(git log --reverse --format=%H --grep='^freeze(<slug>)' | head -1)                    # the first freeze, never a refreeze
+git log --format='%h %s' $F..HEAD -- .add/tasks/<slug>.* <check files>   # only refreeze( commits
 ```
 
 ## The fresh run

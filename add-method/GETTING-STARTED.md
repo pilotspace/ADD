@@ -100,8 +100,8 @@ cat .add/tasks/transfer-own-accounts.md                  # rules, assumptions, c
 
 ```bash
 # was anything sealed changed after the seal?
-F=$(git log -1 --format=%H --grep='freeze(transfer-own-accounts)')
-git diff $F HEAD -- .add/tasks/transfer-own-accounts.md tests/     # the task's check files
+F=$(git log --reverse --format=%H --grep='^freeze(transfer-own-accounts)' | head -1)
+git log --format='%h %s' $F..HEAD -- .add/tasks/transfer-own-accounts.* tests/   # only refreeze( commits
 ```
 
 The `## EVIDENCE` section names the exact commands and the commit they ran on — re-run them to see

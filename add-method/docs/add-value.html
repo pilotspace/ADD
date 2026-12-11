@@ -464,7 +464,7 @@ footer { padding: 24px 0 64px; color: var(--muted); font-size: 13px; }
 
   // terminal
   var lines = [
-    ["prompt", "$ git diff $(git log -1 --format=%H --grep='freeze(booking-api)') HEAD -- .add/tasks/booking-api.md tests/"],
+    ["prompt", "$ git log --oneline $(git log --reverse --format=%H --grep='^freeze(booking-api)' | head -1)..HEAD -- .add/tasks/booking-api.* tests/"],
     ["quiet", "(no output — the seal is intact)"],
     ["prompt", "$ python -m pytest -q"],
     ["ok", data.evidence.example + " passed"],

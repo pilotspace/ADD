@@ -148,8 +148,8 @@ commit with the reason under `## LOG` — visible to every reviewer, never a qui
 ## 5 · Verify — seal, fresh run, verdict
 
 ```bash
-F=$(git log -1 --format=%H --grep='freeze(close-2026-07)')
-git diff $F HEAD -- .add/tasks/close-2026-07.md checks/close.py     # must print nothing
+F=$(git log --reverse --format=%H --grep='^freeze(close-2026-07)' | head -1)
+git log --format='%h %s' $F..HEAD -- .add/tasks/close-2026-07.* checks/close.py   # only refreeze( commits
 python3 checks/close.py                                              # on the committed ledger
 ```
 

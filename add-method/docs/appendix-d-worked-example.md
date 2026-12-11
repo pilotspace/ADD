@@ -41,7 +41,6 @@ type: Task
 title: transfer between own accounts
 status: build
 kind: feature
-sensitivity: data
 scope: [src/transfers.py, tests/test_transfer_contract.py]
 gives:
   - S1 transfer(ledger, caller, from_id, to_id, amount) -> {from_balance, to_balance} | raises TransferError(status, code)
@@ -211,11 +210,12 @@ The reason goes under `## LOG`, and the task file and check file are committed t
 3a4b3a7 refreeze(transfer-own-accounts): C6 could not fail under the lock-free mutant; accounts now yield on balance reads
 ```
 
-**Verify again, from the refreeze.**
+**Verify again, from the first freeze.**
 
 ```bash
-F=$(git log -1 --format=%H --grep='freeze(transfer-own-accounts)')    # → 3a4b3a7
-git diff $F HEAD -- .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py   # → empty
+F=$(git log --reverse --format=%H --grep='^freeze(transfer-own-accounts)' | head -1)
+git log --format='%h %s' $F..HEAD -- .add/tasks/transfer-own-accounts.* tests/test_transfer_contract.py
+# → 3a4b3a7 refreeze(transfer-own-accounts): …   (the only one; listed in EVIDENCE)
 ```
 
 On a clean tree:
