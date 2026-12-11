@@ -76,7 +76,7 @@ Every term the method uses, defined once.
 
 **Residue** — what passing tests cannot show: security, concurrency, architecture, plus a lens by kind (migration reversibility, rollback path, accessibility, retries).
 
-**Refute** — one to three probes derived only from the sealed rules, trying to break the green. A fresh subagent does it for security work or any `risks:`; otherwise a self reread under the counter-lens, labelled as not independent.
+**Refute** — one to three probes derived only from the sealed rules, trying to break the green. A fresh subagent does it on every floor task; otherwise a self reread under the counter-lens, labelled as not independent.
 
 **EVIDENCE** — the task section written once at Verify: freeze and head commits, seal result, commands with exit codes and counts, residue and refute notes, verdict.
 

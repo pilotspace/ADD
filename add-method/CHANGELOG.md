@@ -9,6 +9,18 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 > **Adopted.** goal-ab-2 (n=12 per workload, 90% bootstrap rule sealed before the runs) says adopt the trim, the goal block and the timestamp sentence together against dce7d4f: goals bounded 0 → 1.0, observable 0 → 0.92, scope, core, trust and cost within their margins (benchmark/results/2026-12-goal-ab-2.md). At n=12 the rule catches large losses only.
 
 ### Changed
+- **The seal is a script, not a sentence.** `skill/add/scripts/seal.sh` (POSIX sh + git, nothing to
+  install) runs `freeze`, `refreeze`, `check`, `verify`, `accept` and `audit`. Freeze refuses a green run
+  or an import error, commits the stubs, sets `status: build` and tags `add/<slug>/freeze`. Refreeze
+  re-runs the changed checks red on the freeze's code and refuses to drop a check id or assertions
+  without `--approved-by <human>`. Check compares sealed files with the last seal tag, so it survives a
+  squash merge. Only a human runs `accept`; `audit` (for CI) fails a self-accepted risk, a floor task
+  without a fresh second reader or refute probes, and a data risk without `rollback:`.
+- **Floor work is decided by data:** PROJECT.md `floor_paths:` and a non-empty `gives:`; every floor
+  task gets the fresh second reader and the refuter. Turn budgets count them.
+- **Team rules** in `references/format.md` § Team: a branch per task, pushed seal tags, dependency
+  lockfile diffs in EVIDENCE, `lane: quick` lines on Quick commits, a CI workflow, a fixed report
+  shape (also in the PR body). Explore findings live in `<slug>.findings.md`, committed as they come.
 - **The agent can no longer pass its own controls alone.** From an independent review of the skill:
   the failing run is kept in `.add/tasks/<slug>.red`; the seal is checked from the first `freeze(` and
   every refreeze is listed, with a loosened check capping the verdict at RISK-ACCEPTED; RISK-ACCEPTED

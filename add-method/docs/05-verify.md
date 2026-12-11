@@ -14,14 +14,11 @@ Verify has five steps. Each one leaves something in the task's `## EVIDENCE`.
 
 ## 1 · Seal intact
 
-Find the **first** freeze commit and list every commit that touched the sealed files since then:
-
 ```bash
-F=$(git log --reverse --format=%H --grep='^freeze(transfer-own-accounts)' | head -1)
-git log --format='%h %s' $F..HEAD -- .add/tasks/transfer-own-accounts.* tests/test_transfer_contract.py
+sh .claude/skills/add/scripts/seal.sh check transfer-own-accounts
 ```
 
-Only `refreeze(` commits may appear. Any other commit means a sealed check or the contract changed without a `refreeze` — back to Build, or record the change honestly as a refreeze with its reason. List each refreeze in EVIDENCE and the report, with what it changed. A refreeze that drops or loosens a check caps the verdict at `RISK-ACCEPTED`. Anchoring on the first freeze matters: the latest one would be a refreeze, and the seal would then be checked only from there.
+It compares every sealed file with the last seal point (the freeze tag, or the latest refreeze tag) and exits 3 on any change made outside a refreeze. It lists every refreeze, and flags one that loosened a check without a human's `Approved-by:`. List each refreeze in EVIDENCE and the report. Because the seal points are tags, the check still works after a squash merge.
 
 ## 2 · Fresh green, on the committed tree
 
@@ -62,7 +59,7 @@ A green nobody tried to break is reported, not earned. Run one to three probes d
 
 Never invent a requirement: an expected answer that cannot be derived from the sealed rules and assumptions is a spec silence, and belongs in the report as a question — not a finding. A probe that breaks the green is a defect: back to Build, or a refreeze if the rule itself was wrong. A probe that holds can stay in the repository as an ordinary regression test.
 
-On floor work, do not refute from inside the builder's frame: read the task file *before* the diff, under the lead persona's counter-lens, and write the probes from the rules. For **security work, or any task with `risks:`**, a fresh subagent does this, at most one per beat and in the foreground; otherwise your own reread does it, recorded as `lens: self (not independent)`. A builder tends to share its own misunderstanding with its own checks; a reader who starts from the rules does not.
+On floor work, do not refute from inside the builder's frame: read the task file *before* the diff, under the lead persona's counter-lens, and write the probes from the rules. For **every floor task**, a fresh subagent does this, at most one per beat and in the foreground; otherwise your own reread does it, recorded as `lens: self (not independent)`. A builder tends to share its own misunderstanding with its own checks; a reader who starts from the rules does not.
 
 ## 5 · Verdict — exactly one, written down
 
@@ -87,11 +84,13 @@ These are the real values from the run in [Appendix D](./appendix-d-worked-examp
 | `RISK-ACCEPTED` | a known **non-security** risk, with its reason and a human owner | a gap you can name; the task waits at `status: review` until its owner accepts it |
 | `HARD-STOP` | a security finding, or a green you cannot honestly trust | the task stays open |
 
-`PASS` sets `status: done`; `RISK-ACCEPTED` sets `status: review`, and only its human owner moves it to `done`. Commit:
+Write `verdict:` into EVIDENCE, then:
 
 ```bash
-git commit -m "verify(transfer-own-accounts): PASS"
+sh .claude/skills/add/scripts/seal.sh verify transfer-own-accounts PASS
 ```
+
+`PASS` sets `status: done`. `RISK-ACCEPTED` sets `status: review`; the PR's reviewer, never the agent, accepts it with `sh .claude/skills/add/scripts/seal.sh accept <slug> <name>`.
 
 A `HARD-STOP` leaves `status: build`. Fix it through Direction if you can — and put it at the top of the report either way. A security finding is never a `RISK-ACCEPTED`.
 
@@ -106,7 +105,7 @@ A `HARD-STOP` leaves `status: build`. Fix it through Direction if you can — an
 
 ## Exit check
 
-- [ ] Since the first freeze, only `refreeze(` commits touched the sealed files, and each is listed.
+- [ ] `seal.sh check <slug>` exits 0, and every refreeze it lists is named in EVIDENCE.
 - [ ] `check:` and `regression:` ran fresh on the committed tree; real exit codes and counts are recorded.
 - [ ] Security, concurrency and architecture residue read, plus the kind-specific lens; new code is wired.
 - [ ] One to three refute probes ran (a fresh subagent for security work or any `risks:`; otherwise a self reread, labelled as not independent).

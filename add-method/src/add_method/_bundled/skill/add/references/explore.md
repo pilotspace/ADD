@@ -24,7 +24,7 @@ throwaway — a scratch branch or directory, labelled as such — never producti
 ## 3 · Findings — cited or not a finding
 
 ```markdown
-## FINDINGS
+## FINDINGS      (in .add/tasks/<slug>.findings.md — commit it as you go; it is not sealed)
 - Q1 <answer> · confidence: high | medium | low · evidence: <file:line | command → output | URL>
 - Q2 unanswered within budget · what it would take: <next step>
 ```
@@ -34,8 +34,8 @@ refreeze with the corrected question rather than rewriting the sealed one silent
 
 ## 4 · Verify and verdict
 
-Seal intact: `git diff <first freeze> HEAD -- .add/tasks/<slug>.md` shows only `refreeze(` changes (FINDINGS and EVIDENCE
-stay uncommitted until the verify commit). Every question answered or declared unanswered, every
+Seal intact: `git diff <first freeze> HEAD -- .add/tasks/<slug>.md` shows only `refreeze(` changes; the findings file
+is outside the seal, so commit it whenever a session ends. Every question answered or declared unanswered, every
 answer cited, each answer good enough to decide on. Verdict in `## EVIDENCE`:
 `PASS` (answered and cited) · `RISK-ACCEPTED` (partial, stated plainly; `status: review` until its owner accepts) · `HARD-STOP` (a security
 finding). Commit `verify(<slug>): <verdict>` together with the FINDINGS.

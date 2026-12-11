@@ -16,10 +16,14 @@ The canonical definition ships with the skill, in `references/format.md`; this c
   specs/<lens>.md        domain · system · experience · quality · method
   milestones/<slug>.md
   tasks/<slug>.md
+  tasks/<slug>.red       the failing runs — written by seal.sh, never edited
+  tasks/<slug>.seal      the sealed paths — written by seal.sh
+  tasks/<slug>.findings.md   an explore task's findings, committed as they come
+  probes/<slug>/         refute probes, written after the build
   personas/<name>.md     optional expert lenses
 ```
 
-Slugs are kebab-case and stable, because commits refer to them: `freeze(<slug>)`, `refreeze(<slug>)`, `verify(<slug>)`.
+Slugs are kebab-case and stable, because commits and tags refer to them: `freeze(<slug>)`, `refreeze(<slug>)`, `verify(<slug>)`, `accept(<slug>)`, and the tags `add/<slug>/freeze`, `add/<slug>/refreeze-<n>`, `add/<slug>/verify`. The commands live in `.claude/skills/add/scripts/seal.sh`.
 
 ## PROJECT.md
 
@@ -31,6 +35,7 @@ goal: <one line — what this project is for>
 invariants:                  # bind every change, Quick included; [] when none yet
   - <a property no change may break>
 test_cmd: <the full suite command>
+floor_paths: [src/auth/*, migrations/*]   # a task whose scope: touches one is floor work
 stage: prototype | mvp | production
 ---
 ## CARD

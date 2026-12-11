@@ -25,7 +25,7 @@ Writes serialize per tree. Two agents never write the same working tree, and two
    git worktree add ../wt-statement -b task/monthly-statement
    ```
 
-3. **Each runs the full loop in its worktree** — its own seal, its own build, its own verify commit. A task that ends `HARD-STOP` does not merge.
+3. **Each runs the full loop in its worktree** — on branch `add/<slug>`, its own seal, its own build, its own verify commit. Push the `add/<slug>/*` tags with the branch: they keep the seal checkable after a squash merge. A task that ends `HARD-STOP` does not merge.
 4. **Merge one at a time.** Bring each verified branch back, run the full suite after each merge, and read the combined diff for the concurrency and architecture conflicts two tasks green in isolation can still produce.
 
 ## Design for failure

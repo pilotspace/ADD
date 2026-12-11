@@ -134,8 +134,7 @@ FAIL checks/close.py::test_every_variance_line_cited — a variance line carries
 Now the seal — the task file and the checker, committed together:
 
 ```bash
-git add .add/tasks/close-2026-07.md checks/close.py
-git commit -m "freeze(close-2026-07): July close within materiality, every line cited"
+sh .claude/skills/add/scripts/seal.sh freeze close-2026-07 'python3 checks/close.py' checks/close.py
 ```
 
 ## 4 · Build — do the close
@@ -148,8 +147,7 @@ commit with the reason under `## LOG` — visible to every reviewer, never a qui
 ## 5 · Verify — seal, fresh run, verdict
 
 ```bash
-F=$(git log --reverse --format=%H --grep='^freeze(close-2026-07)' | head -1)
-git log --format='%h %s' $F..HEAD -- .add/tasks/close-2026-07.* checks/close.py   # only refreeze( commits
+sh .claude/skills/add/scripts/seal.sh check close-2026-07                                             # the seal holds
 python3 checks/close.py                                              # on the committed ledger
 ```
 
