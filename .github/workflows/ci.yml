@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      # The installer parity tests spawn the npm twin (`node bin/cli.js`); it has no
+      # The installer parity tests spawn the npm twin (`node npm/cli.js`); it has no
       # runtime dependencies, so node alone is enough.
       - uses: actions/setup-node@v7
         with:

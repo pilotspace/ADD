@@ -1,7 +1,7 @@
 """The npm launcher and the pip installer are twins: same flags, same files, same output.
 
 ADD 4.0 ships a skill, not an engine, so the installer only copies files and writes one managed
-block. `bin/cli.js` and `src/add_method/_installer.py` do that by two routes; these checks run BOTH
+block. `npm/cli.js` and `src/add_method/_installer.py` do that by two routes; these checks run BOTH
 against the same inputs and require byte-identical trees and identical stdout. A behaviour held
 only by reading one twin's source would drift the first time someone edits the other.
 
@@ -36,7 +36,7 @@ def run(twin: str, args: list[str], cwd: Path, home: Path | None = None) -> subp
     env = {**os.environ, "HOME": str(home or cwd.parent / "home"), "PYTHONPATH": str(PKG / "src")}
     env.pop("ADD_HOME", None)
     env.pop("XDG_DATA_HOME", None)
-    cmd = ([NODE, str(PKG / "bin" / "cli.js")] if twin == "npm"
+    cmd = ([NODE, str(PKG / "npm" / "cli.js")] if twin == "npm"
            else [sys.executable, "-m", "add_method"])
     return subprocess.run(cmd + list(args), cwd=str(cwd), env=env, capture_output=True,
                           text=True, timeout=60)
@@ -348,7 +348,7 @@ def test_a_read_only_target_fails_loudly(tmp_path, twin):
 # --- no dependencies, small twins -------------------------------------------------------------
 
 def _js() -> str:
-    return (PKG / "bin" / "cli.js").read_text(encoding="utf-8")
+    return (PKG / "npm" / "cli.js").read_text(encoding="utf-8")
 
 
 def test_the_npm_twin_needs_only_node_builtins():
@@ -367,7 +367,7 @@ def test_the_pip_twin_needs_only_the_stdlib():
 
 
 def test_each_twin_stays_small():
-    for path in (PKG / "bin" / "cli.js", PKG / "src" / "add_method" / "_installer.py"):
+    for path in (PKG / "npm" / "cli.js", PKG / "src" / "add_method" / "_installer.py"):
         n = len(path.read_text(encoding="utf-8").splitlines())
         assert n <= LINE_CEILING, f"{path.name} is {n} lines (ceiling {LINE_CEILING})"
 
