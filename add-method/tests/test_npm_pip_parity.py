@@ -392,7 +392,7 @@ PAYLOAD = ("skill", "personas", "personas-teacher", "personas-index")
 
 def test_npm_ships_the_skill_payload_and_nothing_retired():
     files = json.loads((PKG / "package.json").read_text(encoding="utf-8"))["files"]
-    for needed in ("bin/", "skill/", "personas/", "personas-teacher/", "personas-index/",
+    for needed in ("npm/", "skill/", "personas/", "personas-teacher/", "personas-index/",
                    "THIRD_PARTY_NOTICES.md"):
         assert needed in files, f"package.json `files` omits {needed}"
     stale = [f for f in files if f.startswith(("tooling", "agents"))]
