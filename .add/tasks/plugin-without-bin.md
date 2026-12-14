@@ -1,7 +1,7 @@
 ---
 type: Task
 title: The plugin folder ships no bin/, so claude.ai and Claude Desktop accept the marketplace
-status: build
+status: done
 risks: [compatibility]
 scope: [add-method/bin/, add-method/npm/, add-method/package.json, add-method/package-lock.json, add-method/tests/, add-method/scripts/candidate_artifact_smoke.py, add-method/src/add_method/_cli.py, add-method/src/add_method/_installer.py, add-method/CHANGELOG.md, .github/workflows/, .add/specs/system.md, .add/PROJECT.md]
 gives: [S1 the npm bin entry `add` of @pilotspace/add, S2 the plugin folder add-method/ that .claude-plugin/marketplace.json points at]
@@ -34,4 +34,12 @@ observes: M1 → the "Add marketplace" dialog in Claude Desktop for pilotspace/A
 - C4 covers: R:INVARIANTS · regression · the full suite (test_skill_only, test_version_parity, test_npm_pip_parity) · falsifier: a tree drifts or a version moves
 
 ## EVIDENCE
-<written once, at verify>
+freeze: 93ef081f · head: b7f42770
+seal: git diff 93ef081f b7f42770 -- .add/tasks/plugin-without-bin.md add-method/tests/test_plugin_without_bin.py → empty
+check: `cd add-method && python3 -m pytest -q tests/test_plugin_without_bin.py` → exit 0 · 3 passed (3 failed at the freeze: bin/ present, bin/cli.js named, bin/cli.js in the tarball)
+regression: `cd add-method && python3 -m pytest -q` → exit 1 · 203 passed, 1 failed: test_candidate_artifact_smoke.py::test_previous_tag_is_strictly_older. It fails the same way on main (5323fecb) on this machine (macOS, the publish workflow's tag selection prints nothing); this task does not touch it
+consumers: S1 npm command → `npm pack`, then `npx --offline ./pilotspace-add-4.1.0.tgz init` in a fresh git repo → .claude/skills/add/SKILL.md installed; test_npm_pip_parity and test_installer_reach_parity green on npm/cli.js · S2 plugin folder → `claude plugin validate ./add-method --strict` no longer lists `bin: cli.js` and passes; `claude plugin validate .` (the marketplace) passes
+residue: security — a file move and path strings, no new input or code path · compatibility — the published 4.1.0 tarball still has bin/cli.js and keeps working; the next release ships npm/cli.js and npm relinks the command on install
+probes: none — no security risk
+lens: build=self · refute=self cold reread · found: 0
+verdict: RISK-ACCEPTED — every declared check held on this commit, but the validator that refused the plugin runs on claude.ai and cannot be run here (A1). The proof is the "Add marketplace" dialog in Claude Desktop once this is on the default branch. One unrelated test fails on this machine before and after. Owner: Tin Dang.
