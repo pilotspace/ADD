@@ -6,6 +6,11 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+### Fixed
+- **The plugin installs in Claude Desktop and on claude.ai.** Adding `pilotspace/ADD` as a
+  marketplace there failed validation, because claude.ai refuses a plugin that has files in `bin/`.
+  The npm launcher moved from `bin/cli.js` to `npm/cli.js`. `npx @pilotspace/add` works as before.
+
 ## [4.1.0] — 2026-10-07
 
 ### Changed

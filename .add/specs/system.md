@@ -4,7 +4,7 @@ lens: system
 ---
 ## Now
 `add-method/` is the package: the skill (`skill/add/`), starter personas (`personas/`), the vendored
-teacher corpus (`personas-teacher/`, `personas-index/`), two installer twins (`bin/cli.js` for npm,
+teacher corpus (`personas-teacher/`, `personas-index/`), two installer twins (`npm/cli.js` for npm,
 `src/add_method/` for pip, with `_bundled/` as pip's copy of the payload), and the book (`docs/`).
 
 ## Decisions that bind

@@ -62,7 +62,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      # The suite runs both installer twins (`node bin/cli.js` and the pip package) against the
+      # The suite runs both installer twins (`node npm/cli.js` and the pip package) against the
       # same projects and compares the trees, so node must be on PATH. The npm twin has no
       # dependencies, so there is nothing to `npm ci`.
       - uses: actions/setup-node@v7

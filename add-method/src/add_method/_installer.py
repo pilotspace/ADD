@@ -1,6 +1,6 @@
 """Installs the ADD skill. No engine, no prompts, no dependencies.
 
-Twin of bin/cli.js: same flags, same files, same output (tests/test_npm_pip_parity.py runs both
+Twin of npm/cli.js: same flags, same files, same output (tests/test_npm_pip_parity.py runs both
 and compares). Rules:
   - what ADD owns (the skill, the persona corpus + index) is refreshed on every run by a
     stage-then-swap, so a crash never leaves a half-copied tree;

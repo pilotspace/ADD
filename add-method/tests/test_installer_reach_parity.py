@@ -26,7 +26,7 @@ def run(twin: str, args: list[str], cwd: Path, home: Path) -> subprocess.Complet
     env = {**os.environ, "HOME": str(home), "PYTHONPATH": str(PKG / "src")}
     env.pop("ADD_HOME", None)
     env.pop("XDG_DATA_HOME", None)
-    cmd = ([NODE, str(PKG / "bin" / "cli.js")] if twin == "npm"
+    cmd = ([NODE, str(PKG / "npm" / "cli.js")] if twin == "npm"
            else [sys.executable, "-m", "add_method"])
     return subprocess.run(cmd + args, cwd=str(cwd), env=env, capture_output=True, text=True,
                           timeout=60)

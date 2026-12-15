@@ -1,4 +1,4 @@
-"""Console-script entry point `pilotspace-add` — the same flags and exit codes as bin/cli.js.
+"""Console-script entry point `pilotspace-add` — the same flags and exit codes as npm/cli.js.
 
     pilotspace-add [init|update] [dir] [--name <name>]    install into a project
     pilotspace-add --global                               install for this user
