@@ -134,19 +134,19 @@ checks, note why under `## LOG`, commit `refreeze(<slug>): <why>`. Other tests a
 
 ### 3 · Verify — trust evidence, not the diff
 
-1. **Seal intact:** `F=$(git log -1 --format=%H --grep='freeze(<slug>)')`, then
-   `git diff $F HEAD -- .add/tasks/<slug>.md <check files>` must print nothing.
-2. **Fresh green:** on the clean committed tree, run `check:` and `regression:`. A check you cannot run
-   is not green: record the Quick fallback; the verdict is at best RISK-ACCEPTED.
-3. **Consumers:** a changed `gives:` surface → `git grep` its users, run their tests; a broken one blocks PASS.
+1. **Seal intact:** `F=$(git log -1 --format=%H --grep='freeze(<slug>)'); test -n "$F" &&` then
+   `git diff --exit-code $F HEAD -- .add/tasks/<slug>.md <check files>` exits 0. No freeze or a diff: HARD-STOP.
+2. **Fresh green:** on the clean committed tree, run `check:` and `regression:`; a red one is back to Build.
+   A check you cannot run is not green: record the Quick fallback; the verdict is at best RISK-ACCEPTED.
+3. **Consumers:** a changed `gives:` surface → `git grep` its users, run their tests; a broken one is back to Build.
 4. **Residue** — what passing tests cannot show. Read the diff for **security** (authz, injection,
    secrets, unsafe input) · **concurrency** · **architecture** · each `risks:` lens (`references/evidence.md`).
 5. **Refute** — Security work: the counter-lens (a fresh subagent) reads the task file before the diff
    and breaks your green with 1–3 executable probes from the frozen rules (new values · two rules
    composed · a boundary a rule implies); record each output. A probe that breaks it: back to Build, or
    refreeze the rule. Other tasks: `probes: none — <why>`, or the probes you chose to run.
-6. **Verdict** — exactly one, in `## EVIDENCE` with freeze sha, head sha, commands, exit codes,
-   counts, consumers, residue, probes, and `lens:` (who looked, what they caught; or `none — why`):
+6. **Verdict** — exactly one (HARD-STOP outranks RISK-ACCEPTED, which outranks PASS), in `## EVIDENCE` with
+   freeze and head sha, commands, exit codes, counts, consumers, residue, probes, and `lens:` (or `none — why`):
    - `PASS` — seal intact, fresh green, consumers green, residue clean. PASS means every declared
      check held on this exact commit — not that the code is right in production.
    - `RISK-ACCEPTED` — a known non-security risk, with reason and owner.

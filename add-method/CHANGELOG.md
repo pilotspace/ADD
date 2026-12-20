@@ -7,6 +7,15 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 ## [Unreleased]
 
 ### Fixed
+- **The seal check no longer passes without a freeze.** Verify step 1 used to diff `$F` against HEAD;
+  when no `freeze(<slug>)` commit was found (a mistyped slug, a task never frozen), `F` was empty,
+  the diff compared HEAD with a clean working tree, and the seal read as intact. The command now
+  runs `test -n "$F" && git diff --exit-code …`, and a missing freeze or any diff is a HARD-STOP.
+  `references/explore.md` uses the same command. Found by stating the Verify rules as Lean 4
+  theorems (`.add/tasks/formal-proof-checks.md`).
+- **Verify names every outcome.** A red check or a broken consumer goes back to Build (it is not a
+  verdict, so never RISK-ACCEPTED), and verdicts have an order: HARD-STOP outranks RISK-ACCEPTED,
+  which outranks PASS.
 - **The plugin installs in Claude Desktop and on claude.ai.** Adding `pilotspace/ADD` as a
   marketplace there failed validation, because claude.ai refuses a plugin that has files in `bin/`.
   The npm launcher moved from `bin/cli.js` to `npm/cli.js`. `npx @pilotspace/add` works as before.
