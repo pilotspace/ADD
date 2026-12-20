@@ -88,7 +88,7 @@ A high-risk rule backed by one mode only is allowed — but say so as an ASSUMPT
 
 "Don't look at the hidden tests" is not a boundary. What works without infrastructure:
 
-- **Probes written after the build.** At refute, the counter-lens (a fresh subagent on every floor task;
+- **Probes written after the build.** At refute, the counter-lens (a fresh subagent on every high-risk task;
   your own reread otherwise, recorded as `lens: self (not independent)`) reads the task file first, then the diff, and writes 1–3 probes into
   `.add/probes/<slug>/`. The builder wrote the code before the
   probes existed, so it could not overfit them. Run them once; record each command and result under

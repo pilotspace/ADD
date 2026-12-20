@@ -172,11 +172,53 @@ def test_the_seal_survives_a_squash_merge(repo):
     sh(repo, "check", "one")
 
 
-def test_audit_holds_floor_tasks_to_a_fresh_second_reader(repo):
+def test_audit_holds_high_risk_tasks_to_a_fresh_second_reader_and_probes(repo):
+    write(repo, ".add/tasks/one.md", TASK.replace("risks: []", "risks: [authorization]"))
+    _verified(repo, "PASS")
+    r = sh(repo, "audit", ok=False)
+    assert "fresh-subagent second reader" in r.stdout and "refute probes" in r.stdout
+
+
+def test_audit_accepts_an_annotated_fresh_second_reader(repo):
+    write(repo, ".add/tasks/one.md", TASK.replace("risks: []", "risks: [authorization]").replace(
+        "## EVIDENCE", "## LOG\n- second reader (fresh subagent, security lens, given only the request): ok\n## EVIDENCE"))
+    frozen(repo)
+    write(repo, "calc.py", "def f():\n    return 1\n")
+    git(repo, "commit", "-qam", "build(one): code")
+    t = (repo / ".add/tasks/one.md").read_text().replace("## EVIDENCE\n", "## EVIDENCE\nverdict: PASS\nprobes: p1 exit 0\n")
+    write(repo, ".add/tasks/one.md", t)
+    sh(repo, "verify", "one", "PASS")
+    assert "ok one (done)" in sh(repo, "audit").stdout
+
+
+def test_a_plain_floor_task_may_reread_itself(repo):
     write(repo, ".add/PROJECT.md", "---\nfloor_paths: [calc.py]\n---\n")
     _verified(repo, "PASS")
     r = sh(repo, "audit", ok=False)
-    assert "second reader" in r.stdout and "refute probes" in r.stdout
+    assert "without a second reader" in r.stdout and "refute probes" not in r.stdout
+    t = (repo / ".add/tasks/one.md").read_text().replace("## EVIDENCE", "## LOG\n- second reader (self): ok\n## EVIDENCE")
+    write(repo, ".add/tasks/one.md", t)
+    git(repo, "commit", "-qam", "log(one): reader")
+    assert "ok one (done)" in sh(repo, "audit").stdout
+
+
+def test_a_later_task_may_change_a_verified_tasks_checks(repo):
+    _verified(repo, "PASS")
+    write(repo, "check_c.py", "from calc import f\nassert f() == 1\nassert f() + 1 == 2\n")
+    git(repo, "commit", "-qam", "freeze(two): reuses calc")
+    assert "seal intact" in sh(repo, "check", "one").stdout
+
+
+def test_a_check_edited_after_a_hard_stop_still_breaks_the_seal(repo):
+    _verified(repo, "HARD-STOP")
+    write(repo, "check_c.py", "from calc import f\nassert True\n")
+    git(repo, "commit", "-qam", "build(one): loosen")
+    assert sh(repo, "check", "one", ok=False).returncode == 3
+
+
+def test_a_bare_call_prints_usage_without_reading_the_script(repo):
+    r = sh(repo, ok=False)
+    assert r.returncode == 1 and "freeze" in r.stdout and "audit" in r.stdout and len(r.stdout.splitlines()) <= 14
 
 
 def test_audit_skips_legacy_tasks(repo):

@@ -186,8 +186,9 @@ Routing, the counter-lens, `lens:` traces, evals and lifecycle: `personas.md`.
   with its source; its lockfile diff and licence go in EVIDENCE.
 - **Quick commits** carry their `lane: quick — <why>` line in the commit body; the release rule accepts them.
 - **CI.** Run the audit on every pull request; it fails on a broken seal, an unapproved loosening,
-  a self-accepted risk, a floor task without a fresh second reader or refute probes, and a data risk
-  without `rollback:`. Tasks frozen before `seal.sh` show as `LEGACY` and are skipped.
+  a self-accepted risk, a floor task with no second reader, a high-risk task without a fresh-subagent
+  reader or refute probes, and a data risk without `rollback:`. A verified task's seal holds from
+  freeze to its verify commit; later tasks may change its checks. Tasks frozen before `seal.sh` show as `LEGACY` and are skipped.
 
 ```yaml
 # .github/workflows/add-audit.yml

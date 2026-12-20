@@ -9,6 +9,12 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 > **Adopted.** goal-ab-2 (n=12 per workload, 90% bootstrap rule sealed before the runs) says adopt the trim, the goal block and the timestamp sentence together against dce7d4f: goals bounded 0 → 1.0, observable 0 → 0.92, scope, core, trust and cost within their margins (benchmark/results/2026-12-goal-ab-2.md). At n=12 the rule catches large losses only.
 
 ### Changed
+- **Seal cost fixes (after the seal-enforcement bench: cost +108%, correctness unchanged).** A fresh
+  subagent second reader and refuter now run only on high-risk work (`risks:` names security,
+  authorization, privacy, data or migration); other floor tasks log `second reader (self): …`.
+  Subagents run in the foreground and the agent never waits on a wakeup; bare `seal.sh` prints its usage,
+  so the agent does not read the script. `audit` accepts an annotated `second reader (fresh subagent, …)`,
+  and a verified task's seal holds from freeze to its verify commit, so a later task may evolve its checks.
 - **The seal is a script, not a sentence.** `skill/add/scripts/seal.sh` (POSIX sh + git, nothing to
   install) runs `freeze`, `refreeze`, `check`, `verify`, `accept` and `audit`. Freeze refuses a green run
   or an import error, commits the stubs, sets `status: build` and tags `add/<slug>/freeze`. Refreeze

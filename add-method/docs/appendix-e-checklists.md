@@ -44,7 +44,7 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] `check:` and `regression:` ran fresh on a clean, committed tree; real exit codes and counts recorded.
 - [ ] Residue read: security, concurrency, architecture, plus the kind's lens (migration reversibility · rollback path · keyboard and screen-reader reach · retries and idempotency).
 - [ ] New code is wired: each new entry point has a production caller.
-- [ ] One to three refute probes derived from the sealed rules; a fresh subagent on every floor task, otherwise a self reread labelled as not independent.
+- [ ] One to three refute probes derived from the sealed rules; a fresh subagent on every high-risk task (security, authorization, privacy, data, migration), otherwise a self reread labelled as not independent.
 - [ ] Exactly one verdict in `## EVIDENCE` — `PASS`, `RISK-ACCEPTED` (non-security, with reason and a human owner; `status: review` until they accept) or `HARD-STOP` — and the `verify(<slug>): <verdict>` commit made.
 - [ ] A security finding is a `HARD-STOP` at the top of the report.
 

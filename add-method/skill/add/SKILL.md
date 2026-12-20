@@ -29,8 +29,8 @@ Each turn re-reads the context: cut round-trips, never steps. `$S` is
   touches, finds how the tests run, installing what is missing in that same command. (2) The task file,
   its tests, and stubs that fail when called, as parallel writes in one message. (3) `$S freeze <slug> '<check>' <check files> -- <stubs>` makes the `freeze(<slug>)` commit.
 - **Build:** several files per turn, checks once per batch. **Verify = two turns**, plus the refuter on
-  floor work: `$S check <slug>`, `check:`, `regression:` and consumers' tests in one command; then `## EVIDENCE` and `$S verify`.
-- **Subagents:** at most one per beat (Direction, Build, Verify), in the foreground.
+  high-risk work: `$S check <slug>`, `check:`, `regression:` and consumers' tests in one command; then `## EVIDENCE` and `$S verify`.
+- **Subagents:** one per beat, foreground (`run_in_background: false`); never wait on a wakeup. Bare `$S` prints usage; never read it.
 
 ## Size the work — you route and go
 
@@ -43,8 +43,8 @@ Each turn re-reads the context: cut round-trips, never steps. `$S` is
 
 **Floor:** work on security · data · architecture is at least a Task — never Quick. So is one
 that changes the shape of a surface other code consumes (signature, return, status, format), or touches
-a path in PROJECT.md `floor_paths:`. A fix that
-restores intended behavior without changing its shape is not. When in doubt, size up.
+a path in PROJECT.md `floor_paths:`. A fix that restores intended behavior without changing its shape
+is not. When in doubt, size up.
 
 **Quick:** read the nearest tests and sibling code, then grep every other site that calls or emits what you change. The fix keeps their conventions (inputs not mutated, parallel paths consistent, the neighbours' pattern), so the fix the request literally suggests can be wrong.
 
@@ -112,9 +112,9 @@ rollback: <how to undo it>   # required when risks: has data
   stress probe. One kind only → say so as an ASSUMPTION (`references/evidence.md`).
 
 **Second reader — every floor task.** One mind wrote rule, check and code; all three can agree and be wrong.
-Before the seal, a fresh subagent with the counter-lens (§ Personas) gets only the request and the task file.
-It names the likeliest wrong readings of RULES and ASSUMPTIONS. Paste its findings under `## LOG` as
-`second reader (fresh subagent): …`; fix what holds. Off the floor, your reread is `lens: self (not independent)`.
+Before the seal, reread only the request and task file with the counter-lens (§ Personas). Name the likeliest
+wrong readings of RULES and ASSUMPTIONS, fix what holds, log `second reader (self): …`. High-risk work (`risks:`
+names security, authorization, privacy, data or migration): a fresh subagent, `second reader (fresh subagent): …`.
 
 **Seal:** the checks **must fail because the behavior is absent**, on an assertion or the stub. `$S freeze`
 refuses a green run or an import error. It keeps the run in `<slug>.red`, sets `status: build` and tags `add/<slug>/freeze`.
@@ -137,7 +137,7 @@ Dropping a check or assertions needs `--approved-by <the human who agreed>`. Oth
 3. **Consumers:** a changed `gives:` surface → `git grep` its users, run their tests; a broken one blocks PASS.
 4. **Residue** — what passing tests cannot show: read the diff for **security** (authz, injection, secrets,
    unsafe input) · **concurrency** · **architecture** · each `risks:` lens (`references/evidence.md`).
-5. **Refute** — Every floor task, Security work included: a fresh counter-lens subagent reads the task file.
+5. **Refute** — High-risk work, Security work included: a fresh counter-lens subagent reads the task file.
    It writes 1–3 executable probes from the frozen rules into `.add/probes/<slug>/`: new values, two
    rules composed, an implied boundary. Record each output. A break sends you back to Build or to a refreeze. Other tasks: `probes: none — <why>`, or yours.
 6. **Verdict** — one, in `## EVIDENCE`: freeze and head sha, commands, exit codes, counts, consumers,
@@ -145,7 +145,7 @@ Dropping a check or assertions needs `--approved-by <the human who agreed>`. Oth
    - `PASS` — seal intact, fresh green, consumers green, residue clean, each `done-when:` answered. PASS means every declared
      check held on this exact commit — not that the code is right in production.
    - `RISK-ACCEPTED` — a known non-security risk, with its reason; the PR's reviewer owns it.
-   - `HARD-STOP` — a security finding, or a green that will not reproduce. It stays open and leads
+   - `HARD-STOP` — a security finding, or a green that will not reproduce. It stays open, leads
      your report; retry only after `refreeze(<slug>): <finding>`.
 
    `$S verify <slug> <verdict>` commits it: PASS → `status: done`, RISK-ACCEPTED → `status: review`.
@@ -156,7 +156,7 @@ Dropping a check or assertions needs `--approved-by <the human who agreed>`. Oth
 A lesson goes to `.add/specs/<lens>.md` `## Deltas` with evidence; one that holds later → `## Decisions that bind`. **An escaped defect** opens a new
 task, `fixes: <old slug>@<verify sha>`; never edit the closed task. It closes with a reproducing check,
 why the old checks missed it, and a bound prevention. Else a named owner accepts the risk until a date.
-A control or persona with zero yield across tasks is a `method` delta: cut or fix it.
+A control or persona with zero yield is a `method` delta: cut or fix it.
 
 ## Milestones and release
 
@@ -176,7 +176,7 @@ and refreezes with what each changed. Then per task: goal, verdict, freeze sha, 
 ## Personas — lenses that pick what must be proven
 
 One command routes: `grep -H -E '^(flow|covers-risks|counter-lens):' .add/personas/*.md`.
-Lead = best fit on beat and `risks:`; one more only for a risk it leaves bare. The grep prints
+Lead = best fit on beat and `risks:`; add one only for a risk it leaves bare. The grep prints
 nothing → `references/personas.md`; none fits → proceed. The second reader and refuter load the
 lead's `counter-lens:`. A persona never lowers a rule.
 

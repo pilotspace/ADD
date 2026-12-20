@@ -59,7 +59,7 @@ A green nobody tried to break is reported, not earned. Run one to three probes d
 
 Never invent a requirement: an expected answer that cannot be derived from the sealed rules and assumptions is a spec silence, and belongs in the report as a question — not a finding. A probe that breaks the green is a defect: back to Build, or a refreeze if the rule itself was wrong. A probe that holds can stay in the repository as an ordinary regression test.
 
-On floor work, do not refute from inside the builder's frame: read the task file *before* the diff, under the lead persona's counter-lens, and write the probes from the rules. For **every floor task**, a fresh subagent does this, at most one per beat and in the foreground; otherwise your own reread does it, recorded as `lens: self (not independent)`. A builder tends to share its own misunderstanding with its own checks; a reader who starts from the rules does not.
+On floor work, do not refute from inside the builder's frame: read the task file *before* the diff, under the lead persona's counter-lens, and write the probes from the rules. For every **high-risk task (`risks:` names security, authorization, privacy, data or migration)**, a fresh subagent does this, at most one per beat and in the foreground (`run_in_background: false`); otherwise your own reread does it, recorded as `lens: self (not independent)`. A builder tends to share its own misunderstanding with its own checks; a reader who starts from the rules does not.
 
 ## 5 · Verdict — exactly one, written down
 

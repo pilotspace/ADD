@@ -125,14 +125,19 @@ check)
   [ -s ".add/tasks/$slug.red" ] || { echo "MISSING .add/tasks/$slug.red"; bad=1; }
   L=$(POINTS "$slug" | tail -1); L=${L:-$F}
   [ -f "$seal" ] || die 3 "no $seal (frozen before seal.sh?)"
+  # Verified (done/review) after the last seal point: the seal held from freeze to verify. Later
+  # tasks may change these checks, so compare at the verify commit, not at HEAD.
+  V=$(git rev-parse -q --verify "refs/tags/add/$slug/verify^{commit}" 2>/dev/null) ||
+    V=$(git log -1 --format=%H --grep="^verify($slug)")
+  if [ -n "$V" ] && git merge-base --is-ancestor "$L" "$V" 2>/dev/null &&
+     git show "$V:$t" 2>/dev/null | grep -qE '^status: *(done|review)'; then at=$V; else at=; fi
   while read -r p; do
     [ -n "$p" ] || continue
     if [ "$p" = "$t" ]; then
-      [ "$(git show "$L:$p" 2>/dev/null | norm_task)" = "$(norm_task <"$p")" ] || { echo "CHANGED $p (outside a refreeze)"; bad=1; }
-    elif [ "$p" = ".add/tasks/$slug.red" ] || [ "$p" = "$seal" ]; then
-      git diff --quiet "$L" -- "$p" 2>/dev/null || { echo "CHANGED $p (outside a refreeze)"; bad=1; }
+      if [ -n "$at" ]; then now=$(git show "$at:$p" | norm_task); else now=$(norm_task <"$p"); fi
+      [ "$(git show "$L:$p" 2>/dev/null | norm_task)" = "$now" ] || { echo "CHANGED $p (outside a refreeze)"; bad=1; }
     else
-      git diff --quiet "$L" -- "$p" || { echo "CHANGED $p (outside a refreeze)"; bad=1; }
+      git diff --quiet "$L" $at -- "$p" 2>/dev/null || { echo "CHANGED $p (outside a refreeze)"; bad=1; }
     fi
   done <"$seal"
   for c in $(POINTS "$slug" | tail -n +2); do
@@ -181,9 +186,13 @@ audit)
     for sp in $(awk '/^scope:/{sub(/^scope: *\[/,"");sub(/\].*$/,"");gsub(/, */," ");print;exit}' "$t"); do
       for g in $floor; do case $sp in $g) isfloor=1;; esac; done
     done
-    if [ "$isfloor" = 1 ]; then
-      grep -qi 'second reader (fresh subagent)' "$t" || p "floor task without a fresh-subagent second reader in ## LOG"
-      case $st in done|review) grep -qE '^probes: *none' "$t" && p "floor task verified without refute probes";; esac
+    # High risk (security, authorization, privacy, data, migration): a fresh subagent reads and refutes.
+    # Any other floor task: a second reader line, which may be your own reread.
+    if awk '/^risks:/{print;exit}' "$t" | grep -qiE 'secur|auth|privacy|injection|secret|data|migrat'; then
+      grep -qiE 'second reader \(fresh subagent' "$t" || p "high-risk task without a fresh-subagent second reader in ## LOG"
+      case $st in done|review) grep -qE '^probes: *none' "$t" && p "high-risk task verified without refute probes";; esac
+    elif [ "$isfloor" = 1 ]; then
+      grep -qiE 'second reader \(' "$t" || p "floor task without a second reader in ## LOG"
     fi
     awk '/^risks:/{print;exit}' "$t" | grep -qiE 'data|migration' && { grep -qE '^rollback:' "$t" || p "data risk without a rollback: line in PLAN"; }
     [ $tf = 0 ] && echo "ok $s ($st)"
