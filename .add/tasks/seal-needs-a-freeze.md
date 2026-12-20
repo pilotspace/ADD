@@ -4,7 +4,7 @@ title: the seal check fails when no freeze is found, and Verify says which outco
 status: build
 kind: fix
 risks: [method-drift, false-green]
-scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/skill/add/references/explore.md, add-method/src/add_method/_bundled/skill/add/references/explore.md, .claude/skills/add/references/explore.md, add-method/tests/test_seal_needs_a_freeze.py, add-method/CHANGELOG.md, add-method/docs/03-direction.md, add-method/docs/05-verify.md, add-method/docs/13-files-and-commits.md, add-method/docs/19-dynamic-workflow.md, add-method/docs/20-whats-new-in-4.md, add-method/docs/appendix-c-glossary.md, add-method/docs/appendix-e-checklists.md, add-method/BEYOND-CODE.md]
+scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/skill/add/references/explore.md, add-method/src/add_method/_bundled/skill/add/references/explore.md, .claude/skills/add/references/explore.md, add-method/tests/test_seal_needs_a_freeze.py, add-method/CHANGELOG.md, add-method/docs/03-direction.md, add-method/docs/04-build.md, add-method/docs/appendix-d-worked-example.md, add-method/docs/05-verify.md, add-method/docs/13-files-and-commits.md, add-method/docs/19-dynamic-workflow.md, add-method/docs/20-whats-new-in-4.md, add-method/docs/appendix-c-glossary.md, add-method/docs/appendix-e-checklists.md, add-method/BEYOND-CODE.md]
 gives: [S1 the shipped skill tree skill/add — Verify step 1's seal command]
 ---
 ## CARD
@@ -44,6 +44,7 @@ regression: cd add-method && python3 -m pytest -q
 
 ## LOG
 - refreeze: verify step 3 (consumers) found the book teaching the old, vacuous seal command on 8 pages; scope grows to them, with M6 and C9. Benchmark arm variants, the runner prompt and blog posts are frozen historical records and stay as they were
+- refreeze: C9 found two pages the first grep missed (04-build.md, appendix-d-worked-example.md — they show the command without "must print nothing"); scope grows to them
 
 ## EVIDENCE
 <written once, at verify>
