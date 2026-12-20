@@ -4,7 +4,7 @@ title: the seal check fails when no freeze is found, and Verify says which outco
 status: build
 kind: fix
 risks: [method-drift, false-green]
-scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/skill/add/references/explore.md, add-method/src/add_method/_bundled/skill/add/references/explore.md, .claude/skills/add/references/explore.md, add-method/tests/test_seal_needs_a_freeze.py, add-method/CHANGELOG.md]
+scope: [add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/skill/add/references/explore.md, add-method/src/add_method/_bundled/skill/add/references/explore.md, .claude/skills/add/references/explore.md, add-method/tests/test_seal_needs_a_freeze.py, add-method/CHANGELOG.md, add-method/docs/03-direction.md, add-method/docs/05-verify.md, add-method/docs/13-files-and-commits.md, add-method/docs/19-dynamic-workflow.md, add-method/docs/20-whats-new-in-4.md, add-method/docs/appendix-c-glossary.md, add-method/docs/appendix-e-checklists.md, add-method/BEYOND-CODE.md]
 gives: [S1 the shipped skill tree skill/add — Verify step 1's seal command]
 ---
 ## CARD
@@ -17,6 +17,7 @@ why: formal-proof-checks G1 reproduced it — `F` empty → `git diff $F HEAD --
 - M3 a red check (step 2) or a broken consumer (step 3) sends the task back to Build — not a verdict, so never RISK-ACCEPTED (from: derived: spike C6; RISK-ACCEPTED is "a known non-security risk", a red sealed check is a failing contract)
 - M4 step 6 states precedence: HARD-STOP outranks RISK-ACCEPTED, which outranks PASS (from: derived: spike G4 · C2 security wins whatever else holds)
 - M5 explore.md's seal step uses the same freeze-must-exist command (from: references/explore.md §4 has the same vacuous diff)
+- M6 the book (add-method/docs/, BEYOND-CODE.md) teaches the same command: every seal diff it shows uses `--exit-code`, and each runnable block that sets `F` tests it is non-empty (from: consumers of S1 found at verify — `git grep 'must print nothing'` → 8 book pages teach the vacuous form)
 - R:BUDGET SKILL.md stays ≤ 200 lines · R:MIRROR three trees identical · R:INVARIANTS closed-loop phrases stay (from: PROJECT.md invariants; add-method/tests/test_skill_only.py)
 
 ## ASSUMPTIONS
@@ -38,7 +39,11 @@ regression: cd add-method && python3 -m pytest -q
 - C5 covers: M3, A4 · acceptance · add-method/tests/test_seal_needs_a_freeze.py::test_red_check_and_broken_consumer_go_back_to_build · falsifier: "blocks PASS" kept
 - C6 covers: M4 · acceptance · add-method/tests/test_seal_needs_a_freeze.py::test_verdicts_have_a_precedence · falsifier: step 6 says "exactly one" with no order
 - C7 covers: M5 · acceptance · add-method/tests/test_seal_needs_a_freeze.py::test_explore_seal_needs_a_freeze · falsifier: explore.md keeps `git diff <freeze> HEAD`
+- C9 covers: M6 · acceptance · add-method/tests/test_seal_needs_a_freeze.py::test_the_book_teaches_the_freeze_must_exist_command · falsifier: the book keeps `git diff $F HEAD` without `--exit-code`
 - C8 covers: R:BUDGET, R:MIRROR, R:INVARIANTS · regression · add-method/tests/test_skill_only.py · falsifier: the fix adds a line, or lands in one tree
+
+## LOG
+- refreeze: verify step 3 (consumers) found the book teaching the old, vacuous seal command on 8 pages; scope grows to them, with M6 and C9. Benchmark arm variants, the runner prompt and blog posts are frozen historical records and stay as they were
 
 ## EVIDENCE
 <written once, at verify>

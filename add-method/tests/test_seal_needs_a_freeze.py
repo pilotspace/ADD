@@ -100,3 +100,17 @@ def test_verdicts_have_a_precedence():
 def test_explore_seal_needs_a_freeze():
     seal = _between(_flat(EXPLORE), "Seal intact:", "Every question")
     assert 'test -n "$F"' in seal and "--exit-code" in seal, seal
+
+
+def test_the_book_teaches_the_freeze_must_exist_command():
+    book = sorted((PKG / "docs").glob("*.md")) + [PKG / "BEYOND-CODE.md"]
+    stale = []
+    for page in book:
+        text = page.read_text(encoding="utf-8")
+        for n, line in enumerate(text.splitlines(), 1):
+            if "git diff" in line and "HEAD" in line and ("$F" in line or "<freeze>" in line) \
+                    and "--exit-code" not in line:
+                stale.append(f"{page.name}:{n}")
+        if "git diff $F" in text.replace("--exit-code ", "") and 'test -n "$F"' not in text:
+            stale.append(f"{page.name}: sets F but never tests it")
+    assert not stale, stale
