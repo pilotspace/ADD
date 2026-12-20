@@ -215,7 +215,7 @@ The reason goes under `## LOG`, and the task file and check file are committed t
 
 ```bash
 F=$(git log -1 --format=%H --grep='freeze(transfer-own-accounts)')    # → 3a4b3a7
-git diff $F HEAD -- .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py   # → empty
+test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py   # → exit 0, empty
 ```
 
 On a clean tree:
