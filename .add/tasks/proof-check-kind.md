@@ -1,7 +1,7 @@
 ---
 type: Task
 title: a `proof` check kind — a sealed theorem the build must prove, and what "proof green" means before a verdict may trust it
-status: build
+status: done
 kind: feature
 risks: [method-drift, false-green]
 scope: [add-method/skill/add/references/evidence.md, add-method/src/add_method/_bundled/skill/add/references/evidence.md, .claude/skills/add/references/evidence.md, add-method/skill/add/references/format.md, add-method/src/add_method/_bundled/skill/add/references/format.md, .claude/skills/add/references/format.md, add-method/tests/test_proof_check_kind.py, add-method/CHANGELOG.md]
@@ -43,4 +43,14 @@ regression: cd add-method && python3 -m pytest -q
 - C8 covers: R:SHAPE · regression · add-method/tests/test_skill_only.py · falsifier: a new references/proof.md file, or one tree left behind
 
 ## EVIDENCE
-<written once, at verify>
+freeze: 2862aa4 · head: 63ee483
+seal: `F=$(git log -1 --format=%H --grep='freeze(proof-check-kind)'); test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/proof-check-kind.md add-method/tests/test_proof_check_kind.py` → exit 0
+red at freeze: 7 failed, each an AssertionError on the missing text
+check: `cd add-method && python3 -m pytest -q tests/test_proof_check_kind.py` → exit 0 · 7 passed
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 217 passed, 2 skipped (test_skill_only: still SKILL.md plus four references, 200/200 lines, three trees identical; npm/pip parity green) · `python3 -m pytest -q benchmark/tests` → 557 passed, 16 skipped · book_lint → exit 0
+consumers: S1 is additive (one new mode row, one new risk row, one subsection inside §3, one CHECKS example plus a bullet). The Contents list and §13 are unchanged; no existing reader parses the mode table
+residue: security: none. This is method text; the gates it describes harden against faked greens, and their claims match the spike (`spikes/formal-proof-checks/test_gate.py`, 9 passed) and AnTT's README for `antt-core` · concurrency: n/a · architecture: no engine code ships (A2: each project writes its own audit, with the spike as the reference)
+probes: none. Not security work; the spike's nine mutation probes are the executable evidence behind M2–M5
+lens: method-steward (cold reread). It caught the reading that a proof could replace E1/E7, so the section now states "Every task still has E1 and E7"
+risk to watch: no CI here has Lean, so the five gates are proven only on the spike, not on a user project. The first real proof task is the field test
+verdict: PASS
