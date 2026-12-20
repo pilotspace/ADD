@@ -18,3 +18,10 @@ in any skill tree, not part of `test_cmd`.
 export PATH=/opt/lean4/bin:$PATH          # Lean 4.33.0
 cd spikes/formal-proof-checks && python3 -m pytest -q test_gate.py
 ```
+
+## `contracts/Contracts.lean` — Rattle-style contracts in plain Lean 4
+
+Three ways to write `requires` / `ensures` on code that Lean compiles and runs:
+a proof argument (`at!`, no run-time bounds check), a subtype return (`larger`), and a Hoare
+triple on imperative code proved by `mvcgen` (`sumTo_spec`).
+`lean Contracts.lean` → axioms ⊆ {propext, Classical.choice, Quot.sound}; `lean --run Contracts.lean` → `at 2 = 4  larger 3 7 = 7  sumTo 10 = 45`.
