@@ -33,7 +33,7 @@ An Explore task uses the same `freeze` and `verify` commits; its `## FINDINGS` a
 
 ```bash
 F=$(git log -1 --format=%H --grep='freeze(<slug>)')     # also matches the latest refreeze(<slug>)
-git diff $F HEAD -- .add/tasks/<slug>.md <check files>   # must print nothing
+test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/<slug>.md <check files>   # must exit 0
 ```
 
 ## The fresh run

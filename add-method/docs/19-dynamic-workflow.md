@@ -51,7 +51,7 @@ No citation, no finding. A finding that shows a question was the wrong question 
 
 ## 4 · Verify and verdict
 
-The seal check is the same: `git diff <freeze> HEAD -- .add/tasks/<slug>.md` prints nothing (FINDINGS and EVIDENCE stay uncommitted until the verify commit). Every question is answered or declared unanswered, every answer is cited, and each answer is good enough to decide on. The verdict goes in `## EVIDENCE`:
+The seal check is the same: a freeze commit must exist and `git diff --exit-code <freeze> HEAD -- .add/tasks/<slug>.md` exits 0 (FINDINGS and EVIDENCE stay uncommitted until the verify commit). Every question is answered or declared unanswered, every answer is cited, and each answer is good enough to decide on. The verdict goes in `## EVIDENCE`:
 
 - `PASS` — answered and cited.
 - `RISK-ACCEPTED` — partly answered, stated plainly.

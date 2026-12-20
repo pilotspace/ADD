@@ -149,7 +149,7 @@ commit with the reason under `## LOG` — visible to every reviewer, never a qui
 
 ```bash
 F=$(git log -1 --format=%H --grep='freeze(close-2026-07)')
-git diff $F HEAD -- .add/tasks/close-2026-07.md checks/close.py     # must print nothing
+test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/close-2026-07.md checks/close.py   # must exit 0
 python3 checks/close.py                                              # on the committed ledger
 ```
 

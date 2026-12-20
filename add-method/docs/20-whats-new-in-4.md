@@ -21,7 +21,7 @@ What the engine enforced turned out to be expressible without it:
 | 3.x mechanism | 4.0 equivalent |
 |---|---|
 | `add freeze` stamping a digest of the direction | a `freeze(<slug>)` **git commit** of the task file and its check files |
-| the tamper tripwire on sealed files | `git diff <freeze> HEAD -- <sealed files>` must print nothing |
+| the tamper tripwire on sealed files | `git diff --exit-code <freeze> HEAD -- <sealed files>` exits 0, once the freeze is found |
 | `add refreeze` / change requests | a `refreeze(<slug>): <why>` commit, reason under `## LOG` |
 | `add run` writing a Run receipt | real command output — command, exit code, counts — written into `## EVIDENCE` |
 | `add gate PASS \| RISK-ACCEPTED \| HARD-STOP` | the same three verdicts, written into `## EVIDENCE`, committed as `verify(<slug>): <verdict>` |

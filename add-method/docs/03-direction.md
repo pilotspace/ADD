@@ -138,7 +138,7 @@ git add .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py
 git commit -m "freeze(transfer-own-accounts): move money between two accounts the caller owns"
 ```
 
-That commit is the seal. From here the task file and every file named in CHECKS are frozen. Verify will prove it with `git diff <freeze> HEAD -- <those files>`, which must print nothing.
+That commit is the seal. From here the task file and every file named in CHECKS are frozen. Verify will prove it with `git diff --exit-code <freeze> HEAD -- <those files>`, which must exit 0 — and only after it has found the freeze commit.
 
 **Changed your mind later?** A rule was wrong, a check was aimed badly, scope must grow — that is legitimate. Edit the task file and checks, note why under `## LOG`, and commit `refreeze(<slug>): <why>`. History shows the change and its reason; nothing is silent.
 
