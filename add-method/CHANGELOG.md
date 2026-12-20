@@ -6,6 +6,16 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+### Added
+- **Proof checks (E9).** A task can seal a theorem as a check, and the build must prove it: Lean 4
+  today, Rattle + AnTT when it matures. `references/evidence.md` §3 says when a proof earns its
+  cost, how to lay out the files (statements import nothing the build owns), and what "proof green"
+  means: five gates (seal · kernel on · build · a sealed audit that binds each proof to its
+  statement and allowlists axioms · an independent kernel replay). It also gives the falsifier (the
+  vacuous build) and the residue a proof leaves. `references/format.md` accepts a
+  `· proof ·` CHECKS line. Evidence: a Lean 4 spike with nine mutation probes
+  (`.add/tasks/formal-proof-checks.md`).
+
 ### Fixed
 - **The seal check no longer passes without a freeze.** Verify step 1 used to diff `$F` against HEAD;
   when no `freeze(<slug>)` commit was found (a mistyped slug, a task never frozen), `F` was empty,
