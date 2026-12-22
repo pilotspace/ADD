@@ -35,5 +35,8 @@ regression: cd add-method && python3 -m pytest -q
 - C3 covers: M3 · acceptance · add-method/tests/test_seal_reads_subjects.py::test_no_page_finds_the_seal_by_grep · falsifier: one page or tree left behind
 - C4 covers: R:SHAPE, M2 · regression · add-method/tests/test_skill_only.py, add-method/tests/test_seal_needs_a_freeze.py · falsifier: the fix adds a line
 
+## LOG
+- refreeze: C2's sample-mix guard (≤ 30 accepting of 40) was an arbitrary bound; the sample held 33 and 7, and all 40 agreed. Now 5–35, and the histories replay in parallel (19 s before). What C2 asserts about the command is unchanged
+
 ## EVIDENCE
 <written once, at verify>

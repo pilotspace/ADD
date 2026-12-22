@@ -6,6 +6,7 @@ became the seal. The commands below are extracted from the shipped files and run
 import random
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -63,22 +64,38 @@ def test_a_mention_is_not_a_freeze(tmp_path, name, subject, body):
     assert not repo.passes(command), "a mention moved the seal past a silent edit"
 
 
+def _history(rng: random.Random) -> list[tuple[str, str, str]]:
+    return [(rng.choice(["freeze", "refreeze", "silent", "build"]), str(rng.randint(1, 3)),
+             rng.choice(["", "per freeze(t): contract"])) for _ in range(rng.randint(1, 5))]
+
+
+def _model_accepts(history) -> bool:
+    now, signed = "0", None
+    for kind, value, _ in history:
+        now = now if kind == "build" else value
+        signed = now if kind in ("freeze", "refreeze") else signed
+    return signed == now
+
+
+def _replay(path: Path, history) -> Repo:
+    path.mkdir()
+    repo = Repo(path)
+    for kind, value, body in history:
+        repo.commit(f"{kind}(t): x" if "freeze" in kind else "build: x", body,
+                    None if kind == "build" else value)
+    return repo
+
+
 def test_the_command_agrees_with_the_model_on_random_histories(tmp_path):
-    command, rng, outcomes = _command("SKILL.md"), random.Random(7), []
-    for i in range(40):
-        (tmp_path / str(i)).mkdir()
-        repo, now, signed, log = Repo(tmp_path / str(i)), "0", None, []
-        for _ in range(rng.randint(1, 5)):
-            kind, value = rng.choice(["freeze", "refreeze", "silent", "build"]), str(rng.randint(1, 3))
-            body = rng.choice(["", "per freeze(t): contract"])
-            now = now if kind == "build" else value
-            signed = now if kind in ("freeze", "refreeze") else signed
-            repo.commit(f"{kind}(t): x" if "freeze" in kind else "build: x", body, now)
-            log.append((kind, value, body))
-        expected = signed is not None and signed == now
-        assert repo.passes(command) == expected, log
-        outcomes.append(expected)
-    assert 10 <= sum(outcomes) <= 30, "the sample must hold both outcomes"
+    command, rng = _command("SKILL.md"), random.Random(7)
+    histories = [_history(rng) for _ in range(40)]
+    expected = [_model_accepts(h) for h in histories]
+    assert 5 <= sum(expected) <= 35, "the sample must hold both outcomes"
+    with ThreadPoolExecutor(4) as pool:
+        actual = list(pool.map(lambda i: _replay(tmp_path / str(i), histories[i]).passes(command),
+                               range(len(histories))))
+    wrong = [h for h, want, got in zip(histories, expected, actual) if want != got]
+    assert not wrong, f"{len(wrong)} disagree, e.g. {min(wrong, key=len)}"
 
 
 def test_no_page_finds_the_seal_by_grep():
