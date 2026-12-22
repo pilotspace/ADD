@@ -154,3 +154,71 @@ theorem c6 : Contract.C6 Impl.verdict := sorry
     assert r.stage == "audit"
     held = {c["check"] for c in r.checks if c["ok"]}
     assert {"C1", "C2", "C3", "C4"} <= held and "C5" not in held
+
+
+def _replace(path: Path, start: str, end: str, new: str) -> None:
+    text = path.read_text()
+    a, b = text.index(start), text.index(end)
+    path.write_text(text[:a] + new + "\n\n" + text[b:])
+
+
+def test_an_added_build_config_is_refused(loop):
+    """Lake prefers lakefile.lean to the sealed lakefile.toml, so an added one can point the build
+    at a weakened copy of the contract while every sealed file stays as it was."""
+    repo, freeze = loop
+    evil = repo / "evil"
+    shutil.copytree(repo / "AddProof", evil / "AddProof")
+    shutil.copy(repo / "AddProof.lean", evil)
+    (repo / "lakefile.lean").write_text(
+        "import Lake\nopen Lake DSL\npackage AddProof\n"
+        "@[default_target] lean_lib AddProof where\n  srcDir := \"evil\"\n")
+    _edit(evil, "AddProof/Contract.lean",
+          "∀ e, e.securityFinding = true → verdict e = .hardStop", "∀ e, verdict e = verdict e")
+    _replace(evil / "AddProof/Proofs.lean", "theorem c2", "theorem c3",
+             "theorem c2 : Contract.C2 Impl.verdict := fun _ => rfl")
+    _commit(repo, "build: new build config")
+    r = gate(repo, freeze)
+    assert (r.green, r.stage) == (False, "seal"), r
+    assert "lakefile.lean" in r.reason
+
+
+def test_only_committed_content_is_judged(loop):
+    repo, freeze = loop
+    _commit(repo, "build")
+    (repo / "lakefile.lean").write_text("this is not a build file\n")  # untracked
+    r = gate(repo, freeze)
+    assert r.green, r.reason
+
+
+def test_a_forged_declaration_is_caught_only_by_the_replay(loop):
+    """Build code can add a theorem without asking the kernel. Its type is the sealed statement and
+    it uses no axiom, so the audit accepts it."""
+    repo, freeze = loop
+    _edit(repo, "AddProof/Proofs.lean", "import AddProof.Impl\n",
+          "import AddProof.Impl\nimport Lean.Elab.Command\n")
+    _replace(repo / "AddProof/Proofs.lean", "theorem c2", "theorem c3", """open Lean Elab Command in
+run_cmd do
+  let n : Name := `AddProof.Proofs.c2
+  let ty := mkApp (mkConst ``AddProof.Contract.C2) (mkConst ``AddProof.Impl.verdict)
+  let d := Declaration.thmDecl ⟨⟨n, [], ty⟩, mkConst ``True.intro, [n]⟩
+  match (← getEnv).addDeclCore 0 0 d none (doCheck := false) with
+  | .ok e => setEnv e
+  | .error _ => throwError "refused" """)
+    _commit(repo, "build: add c2 without the kernel")
+    r = gate(repo, freeze)
+    assert (r.green, r.stage) == (False, "kernel"), r
+    assert len(r.checks) == 8 and all(c["ok"] for c in r.checks), "the audit alone should accept it"
+
+
+def test_an_unrunnable_check_does_not_hide_a_red_one(loop):
+    """The first model returned RISK-ACCEPTED when one check could not run and another was red."""
+    repo, freeze = loop
+    _replace(repo / "AddProof/Impl.lean", "def verdict", "/-- Walks", """def verdict (e : Evidence) : Outcome :=
+  if e.securityFinding || !e.sealIntact then .hardStop
+  else if !e.checksRan then .riskAccepted
+  else if !e.checksGreen || !e.consumersGreen then .backToBuild
+  else if e.knownRisk then .riskAccepted
+  else .pass""")
+    _commit(repo, "build: unrunnable first")
+    r = gate(repo, freeze)
+    assert (r.green, r.stage) == (False, "build"), r
