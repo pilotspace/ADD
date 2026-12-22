@@ -1,6 +1,8 @@
 # ADD với bằng chứng do máy kiểm: luận điểm và quy trình SDLC
 
-Trạng thái: đề xuất, chờ chủ dự án quyết định. Chưa có dòng nào của skill bị sửa.
+Trạng thái: đợt A được duyệt ngày 22/12/2026 và đã đưa vào skill, nhưng chưa đo hiệu quả. Đợt B và C chờ quyết định.
+Khi thực hiện, thiết kế được giản lược hai chỗ: L1 là một loại check tên `model` thay cho trường `evidence:` trong PLAN,
+và nhãn refreeze là `keeps` hoặc `weakens`.
 Hồ sơ nghiên cứu, câu hỏi và nguồn: `.add/tasks/proof-evidence-design.md`.
 
 ## 1. Kết luận
@@ -124,7 +126,7 @@ flowchart LR
 
 | Bước | Ai làm | Việc cần làm | Dấu vết để lại |
 |---|---|---|---|
-| **1. Chọn bậc** | AI | Chọn làn như hiện nay; `risks:` quyết định bậc | `PLAN` có `evidence: L1 — <lý do>` |
+| **1. Chọn bậc** | AI | Chọn làn như hiện nay; `risks:` quyết định bậc | L1: dòng CHECKS có loại `model` |
 | **2. Direction** | AI viết, con người đọc sau | Viết luật theo điều *người gọi nhìn thấy*, không theo trạng thái bên trong. Trả lời câu hỏi "một bản lười biếng có thể trả về gì mà vẫn đạt?" | RULES, ASSUMPTIONS, CHECKS; L1 thêm mô hình tham chiếu; L2 thêm `Spec.lean` |
 | **3. Thử đặc tả** | AI | Mỗi vế của mỗi luật có một bản sai bị từ chối. L2: falsifier là định lý `¬ Spec bảnSai`. Làm yếu từng vế và xác nhận có falsifier gãy | `Falsifiers.lean` hoặc test tương ứng |
 | **4. Niêm phong** | AI | Phép kiểm phải đỏ vì thiếu hành vi. L2: đỏ vì định lý chính còn `sorry` | commit `freeze(<slug>)` |
@@ -135,8 +137,8 @@ flowchart LR
 
 **Khi sửa hợp đồng.** Mỗi commit `refreeze` ghi một trong hai nhãn:
 
-- `strengthens`: hợp đồng mới kéo theo hợp đồng cũ. L2 phải có định lý `SpecMới s → SpecCũ s`. L0 và L1 phải giữ nguyên mọi phép kiểm cũ.
-- `weakens-or-unknown`: mọi trường hợp còn lại, gồm cả khi không chứng minh được. Nhãn này lên đầu báo cáo để con người quyết định.
+- `keeps`: hợp đồng mới vẫn từ chối mọi bản mà hợp đồng cũ từ chối. L2 phải có định lý `SpecMới s → SpecCũ s`. L0 và L1 phải giữ nguyên mọi phép kiểm cũ.
+- `weakens`: mọi trường hợp còn lại, gồm cả khi không chứng minh được. Nhãn này lên đầu báo cáo để con người quyết định.
 
 Đây là chỗ ADD hiện chưa có gì: `refreeze` cho thấy hợp đồng *đã* đổi, nhưng không cho biết nó đổi theo hướng nào.
 
@@ -176,9 +178,9 @@ Vì thế không có file tham chiếu thứ năm và không có script mới tr
 
 | Nơi sửa | Nội dung | Dòng thêm (ước tính) |
 |---|---|---|
-| `SKILL.md` | Dòng PLAN thêm `evidence: L0–L2`; `refreeze` thêm nhãn; EVIDENCE thêm `trust:` | 0, phải cắt bù |
+| `SKILL.md` | CHECKS thêm loại `model`; `refreeze` thêm nhãn; EVIDENCE thêm `trust:` | 0, phải cắt bù |
 | `references/evidence.md` | Thang bằng chứng, cách so khớp ở L1, các cổng L2 và mẫu `Audit.lean` | khoảng 60 |
-| `references/format.md` | Ví dụ `trust:` và `refreeze … weakens-or-unknown` | khoảng 6 |
+| `references/format.md` | Ví dụ `trust:` và nhãn refreeze | khoảng 6 |
 | `add-method/tests/` | Guard cho từng luật mới; ba cây skill giống hệt nhau | – |
 
 Dự án này đã rút ra rằng một luật chỉ bám khi nó gắn với thứ mô hình *phải viết*. Vì vậy mỗi ý ở trên là một dòng cụ thể trong
@@ -210,9 +212,10 @@ ADD 4.1 hiện tốn khoảng 1,8 lần chi phí so với Claude Code thuần tr
 
 ## 10. Chủ dự án cần quyết định
 
-1. Có mở milestone cho đợt A không? Tôi khuyên có, vì nó có lợi cho mọi dự án và không thêm công cụ.
-2. Ngưỡng 30% chi phí ở mục 8 có phù hợp không?
-3. Ba bài thí điểm của đợt B nên lấy từ dự án thật nào?
+Đã chốt ngày 22/12/2026: mở milestone `evidence-without-lean` cho đợt A và giữ ngưỡng chi phí 30%. Còn lại:
+
+1. Ngân sách để đo đợt A so với ADD 4.1 (task `model-check-yield`).
+2. Ba bài thí điểm Lean của đợt B lấy từ dự án thật nào. Câu hỏi này chờ được đến khi có số liệu của đợt A.
 
 ## Phụ lục: `Audit.lean`
 

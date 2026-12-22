@@ -23,8 +23,10 @@ Every other test is yours. Write throwaway tests to debug, delete them when they
 Sometimes the build shows that a rule was wrong, a check was aimed at the wrong thing, or scope must grow. That is legitimate, and it has one honest path: edit the task file and the checks, write why under `## LOG`, and commit
 
 ```bash
-git commit -m "refreeze(transfer-own-accounts): C6 used the wall clock; now uses the injected clock"
+git commit -m "refreeze(transfer-own-accounts): keeps — C6 used the wall clock; now uses the injected clock"
 ```
+
+The first word tells the reviewer which way the contract moved. `keeps` means RULES and CHECKS still refuse every build they refused before; `weakens` means some build that was refused may now pass. Unsure is `weakens`. Weakening is allowed — intent does change — but it leads the report, because Verify only proves the code against the *latest* contract. `git log --oneline --grep='): weakens'` lists them all.
 
 Verify then diffs against the **latest** freeze or refreeze commit. The history shows what changed and why — which is the difference between a changed mind and a weakened test.
 

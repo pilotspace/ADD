@@ -60,6 +60,7 @@ not "how many tests?". Modes:
 | E0 example | a readable Given/When/Then edge | wrong business meaning |
 | E1 acceptance | the rule exercised through the public seam | broken behavior end to end |
 | E2 property / metamorphic | a relation over many inputs or runs | cases nobody enumerated; nondeterminism |
+| E2 model | the rules restated in a few lines, replayed beside the code on random sequences (below) | bugs that need two operations to combine |
 | E3 contract | a consumer's expectation replayed on the provider | breaking another component |
 | E4 analyzer | a type checker, linter, security or architecture rule | structural and policy violations |
 | E5 mutation | mutate the code, expect a check to fail | hollow assertions |
@@ -79,6 +80,49 @@ of the first, by risk:
 | performance, resource | a measured ceiling check (time, memory, calls) |
 | AI / agent behavior | E2 metamorphic relations (§8) |
 | input handling, parsing | E2 generated inputs · E4 |
+
+### The `model` check
+
+Use it when a rule must hold across a sequence of operations — a status that moves, seats, balances,
+permissions, retries, undo — or when a fast version must equal a plain one. Skip it for a rule one call
+settles. One example per rule rarely meets the bug that needs two operations: in one invite fixture, six
+such examples caught 4 of 9 seeded bugs and the check below caught all 9.
+
+```python
+import random
+
+def model(expiry, seats, ops):
+    """The rules, restated from the task file. Shares no code with the build."""
+    revoked, members, replies = False, [], []
+    for name, *args in ops:
+        if name == "redeem":
+            user, now = args
+            ok = not revoked and now < expiry and user not in members and len(members) < seats
+            if ok:
+                members.append(user)
+            replies.append("joined" if ok else "refused")
+        else:
+            revoked = revoked or name == "revoke"
+            expiry = args[0] if name == "extend" else expiry
+            replies.append("done")
+    return replies
+
+def test_every_sequence_matches_the_model():
+    rng = random.Random(1)
+    for _ in range(20_000):
+        expiry, seats, small = rng.randint(0, 12), rng.randint(0, 4), lambda: rng.randint(0, 12)
+        ops = [rng.choice([("redeem", rng.randint(0, 4), small()), ("redeem", rng.randint(0, 4), small()),
+                           ("revoke",), ("extend", small())]) for _ in range(rng.randint(1, 12))]
+        invite = Invite(expiry, seats)                      # the real code, through its public seam
+        replies = [getattr(invite, name)(*args) for name, *args in ops]
+        assert replies == model(expiry, seats, ops), (expiry, seats, ops)
+```
+
+- **Small values collide.** Five users and twelve instants meet each other; random 64-bit ids never do.
+- **Break the build once** — let `extend` clear `revoked` — and see the check fail before you trust it.
+- **It is not a proof.** It samples: put the count and seed on the `trust:` line. And a model written by the
+  builder carries the same misreading as the code, so the second reader reads the model, and each boundary
+  keeps its own falsifier.
 
 A high-risk rule backed by one mode only is allowed — but say so as an ASSUMPTION
 (`A4 [which] R:EXPIRED relies on acceptance only → …`) so the reviewer sees the thin spot.

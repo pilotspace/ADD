@@ -74,7 +74,7 @@ observes: R:EXPIRED → auth_refused_total{reason="expired"} · alert if 0 for 2
 - C3 covers: R:REVOKED · acceptance · tests/auth/test_session_expiry.py::test_pre_reset_session_refused · falsifier: checks expiry only
 
 ## LOG
-- refreeze: C2 aimed at the wrong clock; now uses the injected clock
+- refreeze: keeps — C2 aimed at the wrong clock; now uses the injected clock
 
 ## EVIDENCE
 freeze: 3f2a91c · head: 8be0d44
@@ -84,6 +84,7 @@ regression: `pytest` → exit 0 · 318 passed
 consumers: S1 unchanged → none
 residue: security — refusal leaks no session id; concurrency — n/a; architecture — clock port only
 probes: `pytest .add/tasks/session-expiry.probes/` → 3 passed (now±1ms; reset during a live request)
+trust: one server clock assumed; two requests at the same instant not covered; proxy cache not covered
 lens: build=feature-builder · refute=security-reviewer (counter) · found: 0 confirmed, 0 rejected
 verdict: PASS
 ```

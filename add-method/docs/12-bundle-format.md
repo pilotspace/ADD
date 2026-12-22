@@ -78,7 +78,7 @@ regression: pytest
 - C2 covers: R:EXPIRED, A1 · acceptance · tests/auth/test_session_expiry.py::test_expired_at_boundary_refused
 
 ## LOG
-- refreeze: C2 aimed at the wrong clock; now uses the injected clock
+- refreeze: keeps — C2 aimed at the wrong clock; now uses the injected clock
 
 ## EVIDENCE
 freeze: 3f2a91c · head: 8be0d44
@@ -87,6 +87,7 @@ check: `pytest tests/auth/test_session_expiry.py` → exit 0 · 2 passed
 regression: `pytest` → exit 0 · 318 passed
 residue: security — refusal leaks no session id; concurrency — n/a; architecture — clock port only
 refute: expires_at = now + 1ms → accepted; now - 1ms → refused · held
+trust: one server clock assumed; two requests at the same instant not covered; proxy cache not covered
 verdict: PASS
 ```
 
@@ -98,7 +99,7 @@ verdict: PASS
 | `## PLAN` | strategy, the `check:` and `regression:` commands | Direction |
 | `## CHECKS` | `C<n> covers: <ids> · <mode> · <test id>` | Direction |
 | `## LOG` | why the contract changed | only in a `refreeze(<slug>)` commit |
-| `## EVIDENCE` | seal, runs, residue, refute, verdict | once, at Verify |
+| `## EVIDENCE` | seal, runs, residue, refute, `trust:`, verdict | once, at Verify |
 
 Rules for the lifecycle:
 

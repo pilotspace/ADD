@@ -22,7 +22,7 @@ In Claude Code, `/add status` asks the skill to do the above and summarize.
 | commit message | when | what it contains |
 |---|---|---|
 | `freeze(<slug>): <goal>` | end of Direction, checks red | the task file (`status: build`) and every check file named in CHECKS — the seal |
-| `refreeze(<slug>): <why>` | the contract was wrong and changed | the edited task file and checks, with the reason under `## LOG` |
+| `refreeze(<slug>): keeps — <why>` or `weakens — <why>` | the contract was wrong and changed; `weakens` when a build it refused may now pass, or you are unsure | the edited task file and checks, with the reason under `## LOG` |
 | *(ordinary commits)* | during Build | code and non-sealed tests, any message style the repo uses |
 | `verify(<slug>): <verdict>` | end of Verify | the task file with `## EVIDENCE` written and `status: done` (or `build` on a `HARD-STOP`) |
 | `<type>(<scope>): <what>` | a Quick change | the test and the fix, with a one-line why |

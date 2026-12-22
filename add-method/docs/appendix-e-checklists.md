@@ -34,7 +34,7 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 ## Build
 
 - [ ] Every check in CHECKS passes.
-- [ ] No sealed file changed since the latest freeze or refreeze; any change of contract is a `refreeze(<slug>)` commit with its reason under `## LOG`.
+- [ ] No sealed file changed since the latest freeze or refreeze; any change of contract is a `refreeze(<slug>): keeps|weakens — <why>` commit with its reason under `## LOG`.
 - [ ] Every edit inside `scope:`; no `gives:` surface moved.
 - [ ] The `regression:` suite is green; the work is committed.
 
@@ -45,6 +45,7 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] Residue read: security, concurrency, architecture, plus the kind's lens (migration reversibility · rollback path · keyboard and screen-reader reach · retries and idempotency).
 - [ ] New code is wired: each new entry point has a production caller.
 - [ ] One to three refute probes derived from the sealed rules; a fresh subagent only for security work, a cold reread otherwise.
+- [ ] `trust:` names what the green does not show.
 - [ ] Exactly one verdict in `## EVIDENCE` — `PASS`, `RISK-ACCEPTED` (non-security, with reason and owner) or `HARD-STOP` — and the `verify(<slug>): <verdict>` commit made.
 - [ ] A security finding is a `HARD-STOP` at the top of the report.
 
@@ -53,7 +54,7 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] Lessons recorded as deltas with evidence in the matching spec.
 - [ ] Deltas that held are promoted to `## Decisions that bind`.
 - [ ] Milestone EXIT boxes ticked only with evidence on the line.
-- [ ] The report leads with HARD-STOPs and open risks, then per task: goal, verdict, freeze commit, evidence, every assumption taken — costliest if wrong first.
+- [ ] The report leads with HARD-STOPs, `weakens` refreezes and open risks, then per task: goal, verdict, freeze commit, evidence, every assumption taken — costliest if wrong first.
 - [ ] `PROJECT.md`'s CARD updated (`state:`, `next:`).
 
 ---

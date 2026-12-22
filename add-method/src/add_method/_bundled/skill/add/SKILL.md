@@ -111,13 +111,14 @@ strategy: <how> · check: <this task's tests> · regression: <the full suite | a
   seam first, in their own files, and send inputs the way a real caller sends them, not the way your code
   expects: each value in every form the spec allows (a timestamp with and without an offset), and
   malformed or wrong-typed input refused, never a crash — the body itself (not JSON, `null`, a number,
-  a list) as well as each field. A `risks:` rule gets a second, independent kind of evidence
-  (`references/evidence.md`). Non-code work: anything that can fail is a check (`references/format.md`).
+  a list) as well as each field. A rule that must hold across a sequence of operations (revoke, then extend)
+  gets a `model` check: the rules restated in a few lines, replayed beside the real code on random sequences.
+  A `risks:` rule gets a second, independent kind of evidence (both: `references/evidence.md`). Non-code
+  work: anything that can fail is a check (`references/format.md`).
 
-**Second reader — every floor task, however small.** One mind wrote the rule, the check and soon the
-code; all three can agree and still be wrong. Before sealing, the counter-lens (§ Personas) reads only
-the request and the task file and names the likeliest wrong readings of RULES and ASSUMPTIONS; fix
-what holds. Security work: one fresh subagent does it. Anything else: your own cold reread.
+**Second reader — every floor task, however small.** One mind writes rule, check and code, so all three can
+agree and be wrong. Before sealing, the counter-lens (§ Personas) reads only the request and the task file
+and names likely misreadings; fix what holds. Security work: a fresh subagent, else your cold reread.
 
 **Seal:** the checks **must fail because the behavior is absent** — a green proves nothing. Then set
 `status: build`, commit task file and checks as `freeze(<slug>): <goal>`; `status:` next changes at verify.
@@ -129,8 +130,9 @@ Write code until every check passes, never crossing these three lines:
 2. **Never move a `gives:` surface silently.** Internals are free.
 3. **Stay inside `scope:`.** Needing another path means the plan was wrong.
 
-Contract wrong (a rule, a mis-aimed check, scope must grow, a new risk)? Edit the task file and
-checks, note why under `## LOG`, commit `refreeze(<slug>): <why>`. Other tests are yours to change.
+Contract wrong (a rule, a mis-aimed check, scope must grow, a new risk)? Edit the task file and checks,
+note why under `## LOG`, commit `refreeze(<slug>): keeps|weakens — <why>`: `keeps` only when RULES and
+CHECKS still refuse every build they refused before; unsure is `weakens`. Other tests are yours.
 
 ### 3 · Verify — trust evidence, not the diff
 
@@ -141,42 +143,40 @@ checks, note why under `## LOG`, commit `refreeze(<slug>): <why>`. Other tests a
 3. **Consumers:** a changed `gives:` surface → `git grep` its users, run their tests; a broken one blocks PASS.
 4. **Residue** — what passing tests cannot show. Read the diff for **security** (authz, injection,
    secrets, unsafe input) · **concurrency** · **architecture** · each `risks:` lens (`references/evidence.md`).
-5. **Refute** — Security work: the counter-lens (a fresh subagent) reads the task file before the diff
-   and breaks your green with 1–3 executable probes from the frozen rules (new values · two rules
-   composed · a boundary a rule implies); record each output. A probe that breaks it: back to Build, or
-   refreeze the rule. Other tasks: `probes: none — <why>`, or the probes you chose to run.
+5. **Refute** — Security work: the counter-lens (a fresh subagent) reads the task file before the diff and
+   breaks your green with 1–3 executable probes from the frozen rules (new values · two rules composed · a
+   boundary a rule implies); record each output. If one breaks it: back to Build, or
+   refreeze. Other tasks: `probes: none — <why>`, or those you chose to run.
 6. **Verdict** — exactly one, in `## EVIDENCE` with freeze sha, head sha, commands, exit codes,
-   counts, consumers, residue, probes, and `lens:` (who looked, what they caught; or `none — why`):
-   - `PASS` — seal intact, fresh green, consumers green, residue clean. PASS means every declared
-     check held on this exact commit — not that the code is right in production.
+   counts, consumers, residue, probes, `trust:` (what this green does not show: sampled, assumed, not covered;
+   never `none`), and `lens:` (who looked, what they caught; or `none — why`):
+   - `PASS` — seal intact, fresh green, consumers green, residue clean. PASS means no more than that.
    - `RISK-ACCEPTED` — a known non-security risk, with reason and owner.
    - `HARD-STOP` — a security finding, or a green you cannot honestly trust. The task stays open
-     and leads your report; to retry, fix it and re-seal with `refreeze(<slug>): <finding>` first.
-
-   Set `status: done` only on PASS or RISK-ACCEPTED. Commit `verify(<slug>): <verdict>`.
+     and leads your report; to retry, fix it and re-seal with a `refreeze(<slug>)` naming the finding.
+   - Set `status: done` only on PASS or RISK-ACCEPTED. Commit `verify(<slug>): <verdict>`.
 
 ### 4 · Learn — close the loop
 
-A lesson (a surprise, a wrong assumption) goes to `.add/specs/<lens>.md` `## Deltas` with evidence
-(`domain` · `system` · `experience` · `quality` · `method`); one that held later → `## Decisions that bind`.
-**An escaped defect** opens a new task with `fixes: <old slug>@<verify sha>` — the closed task is
-never edited. It closes only with a reproducing check, why the old checks missed it, and a bound
-prevention (a check, a monitor, a decision) — or a named owner accepting the risk until a date.
-A control or persona whose yield stays at zero across tasks is a `method` delta: cut it or fix it.
+A lesson goes to `.add/specs/<lens>.md` `## Deltas` with evidence (`domain` · `system` · `experience` ·
+`quality` · `method`); one that held later → `## Decisions that bind`. **An escaped defect** opens a new
+task with `fixes: <old slug>@<verify sha>`. It closes only with a reproducing check, why the old checks
+missed it, and a bound prevention (a check, a monitor, a decision) — or a named owner accepting the risk
+until a date. A control or persona whose yield stays at zero across tasks is a `method` delta: cut or fix it.
 
 ## Milestones and release
 
-A theme becomes `.add/milestones/<slug>.md`: CARD (goal · why) · SCOPE (in/out) · EXIT (checkbox
-criteria that prove the goal) · TASKS (breadth-first). Done when every EXIT box is checked with evidence
-— not when its tasks are. Tag only a commit whose tasks since the last tag each end in a `verify(`
-commit with PASS or RISK-ACCEPTED. A `risks:` task that ships names in PLAN what to watch after:
-`observes: <rule> → <signal> · <threshold> · <action>`, or `observes: none — <why>`.
+A theme becomes `.add/milestones/<slug>.md`: CARD (goal · why) · SCOPE (in/out) · EXIT (checkbox criteria
+that prove the goal) · TASKS (breadth-first). Done when every EXIT box is checked with evidence — not when
+its tasks are. Tag only a commit whose tasks since the last tag each end in a `verify(` commit with PASS or
+RISK-ACCEPTED. A `risks:` task that ships names in PLAN what to watch after: `observes: <rule> → <signal> ·
+<threshold> · <action>`, or `observes: none — <why>`.
 
 ## Report — the human's review
 
-End every session with a summary the human can act on: HARD-STOPs and open risks first, then per
-task — goal, verdict, freeze sha, evidence, and **every ASSUMPTION and `derived:` rule you took,
-costliest if wrong first**. Update PROJECT.md's CARD; open a PR when the repo uses them.
+End every session with a summary the human can act on: HARD-STOPs, `weakens` refreezes and open risks
+first, then per task — goal, verdict, freeze sha, evidence, and **every ASSUMPTION and `derived:` rule you
+took, costliest if wrong first**. Update PROJECT.md's CARD; open a PR when the repo uses them.
 
 ## Personas — lenses that pick what must be proven
 

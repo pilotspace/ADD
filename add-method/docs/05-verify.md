@@ -79,6 +79,8 @@ refute: a->b 1 from a balance of 1 → allowed, leaves 0; foreign source + amoun
 verdict: PASS
 ```
 
+A verdict also carries a `trust:` line: what this green does *not* show — what was sampled, what was assumed, what was not covered. For the transfer it would read `trust: thread interleavings sampled, not exhausted; one process assumed; a crash between debit and credit not covered`. It is never `none`: every green has a limit, and the reviewer should not have to guess it. (The run above predates the line, so it is not in the record.)
+
 These are the real values from the run in [Appendix D](./appendix-d-worked-example.md) — including why the seal is a refreeze: the first refute probe found that C6 could not fail, and the check was re-aimed in the open.
 
 | Verdict | Meaning | When |
@@ -108,6 +110,7 @@ A `HARD-STOP` leaves `status: build`. Fix it through Direction if you can — an
 
 - [ ] The sealed files are unchanged since the latest freeze or refreeze commit.
 - [ ] `check:` and `regression:` ran fresh on the committed tree; real exit codes and counts are recorded.
+- [ ] `trust:` names what the green does not show.
 - [ ] Security, concurrency and architecture residue read, plus the kind-specific lens; new code is wired.
 - [ ] One to three refute probes ran (a fresh subagent writes them only for security work; otherwise a cold reread).
 - [ ] Exactly one verdict is in `## EVIDENCE`, and the verify commit is made.

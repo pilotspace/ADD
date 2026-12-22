@@ -58,7 +58,7 @@ Every term the method uses, defined once.
 
 **`needs:`** — surfaces from other tasks this one builds on.
 
-**Check (`C<n>`)** — `covers: <ids> · <mode> · <test id>`: a test aimed at the most plausible wrong implementation of the rules it covers. Modes include `acceptance`, `property`, `contract`, and for non-code work `script`, `validator`, `rubric`.
+**Check (`C<n>`)** — `covers: <ids> · <mode> · <test id>`: a test aimed at the most plausible wrong implementation of the rules it covers. Modes include `acceptance`, `property`, `model`, `contract`, and for non-code work `script`, `validator`, `rubric`.
 
 **`check:` / `regression:`** — the PLAN's two commands: this task's checks, and the host suite.
 
@@ -68,7 +68,11 @@ Every term the method uses, defined once.
 
 **Seal** — the `freeze(<slug>)` commit of the task file and its check files. From then on they are frozen.
 
-**Refreeze** — a legitimate change of contract: edit, note why under `## LOG`, commit `refreeze(<slug>): <why>`.
+**Refreeze** — a legitimate change of contract: edit, note why under `## LOG`, commit `refreeze(<slug>): keeps|weakens — <why>`. `keeps` when RULES and CHECKS still refuse every build they refused before; otherwise, or when unsure, `weakens`.
+
+**`trust:`** — the EVIDENCE line that names what a green does not show: sampled, assumed, not covered. Never `none`.
+
+**Model check** — the rules restated in a few lines and replayed beside the real code on random sequences of operations.
 
 **Seal check** — `git diff <freeze> HEAD -- <sealed files>`, which must print nothing.
 

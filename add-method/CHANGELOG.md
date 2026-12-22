@@ -6,6 +6,17 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+### Added
+- **EVIDENCE says what a green does not show.** A `trust:` line names what was sampled, assumed or not
+  covered. It is never `none`.
+- **Each refreeze says which way the contract moved.** The commit reads `refreeze(<slug>): keeps — <why>`
+  or `weakens — <why>`, and `weakens` leads the report.
+- **A `model` check for rules that span a sequence of operations.** The rules are restated in a few lines
+  and replayed beside the real code on random sequences; `references/evidence.md` has one that runs. In
+  one invite fixture, one example per rule caught 4 of 9 seeded bugs and this caught 9.
+- These three are not measured yet: the published benchmark results are for 4.1.0, without them. The
+  ideas come from Anthropic's Rattle; `ADD-proof-design.md` has the reasoning.
+
 ### Fixed
 - **The plugin installs in Claude Desktop and on claude.ai.** Adding `pilotspace/ADD` as a
   marketplace there failed validation, because claude.ai refuses a plugin that has files in `bin/`.
