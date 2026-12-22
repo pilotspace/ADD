@@ -17,6 +17,9 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
   (`.add/tasks/formal-proof-checks.md`).
 
 ### Fixed
+- **A commit body can no longer move the seal.** The seal lookup used `git log --grep`, which also
+  searches commit bodies, so a later commit that only mentioned `freeze(<slug>)` became the seal and
+  hid a weakened check. The lookup now reads commit subjects only.
 - **The seal check no longer passes without a freeze.** Verify step 1 used to diff `$F` against HEAD;
   when no `freeze(<slug>)` commit was found (a mistyped slug, a task never frozen), `F` was empty,
   the diff compared HEAD with a clean working tree, and the seal read as intact. The command now

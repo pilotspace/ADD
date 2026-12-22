@@ -17,11 +17,11 @@ Verify has five steps. Each one leaves something in the task's `## EVIDENCE`.
 Find the latest freeze (or refreeze) commit and diff the sealed files against it:
 
 ```bash
-F=$(git log -1 --format=%H --grep='freeze(transfer-own-accounts)')
+F=$(git log --format='%H %s' | grep -m1 -E '^[^ ]+ (re)?freeze\(transfer-own-accounts\):' | cut -d' ' -f1)
 test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py
 ```
 
-It must exit 0 and print nothing. Any output means a sealed check or the contract changed after the seal without a `refreeze`. An empty `F` means no freeze was found — a mistyped slug, or a task never sealed — and without `test -n "$F"` the diff would compare HEAD with your clean working tree and pass. Either way the seal is broken: HARD-STOP, then fix it and re-seal with a `refreeze` that gives the reason.
+It must exit 0 and print nothing. Any output means a sealed check or the contract changed after the seal without a `refreeze`. The lookup reads commit subjects only: `git log --grep` would also match a commit body that merely mentions the freeze, and move the seal past a silent edit. An empty `F` means no freeze was found — a mistyped slug, or a task never sealed — and without `test -n "$F"` the diff would compare HEAD with your clean working tree and pass. Either way the seal is broken: HARD-STOP, then fix it and re-seal with a `refreeze` that gives the reason.
 
 ## 2 · Fresh green, on the committed tree
 

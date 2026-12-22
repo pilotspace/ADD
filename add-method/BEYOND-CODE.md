@@ -148,7 +148,7 @@ commit with the reason under `## LOG` — visible to every reviewer, never a qui
 ## 5 · Verify — seal, fresh run, verdict
 
 ```bash
-F=$(git log -1 --format=%H --grep='freeze(close-2026-07)')
+F=$(git log --format='%H %s' | grep -m1 -E '^[^ ]+ (re)?freeze\(close-2026-07\):' | cut -d' ' -f1)
 test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/close-2026-07.md checks/close.py   # must exit 0
 python3 checks/close.py                                              # on the committed ledger
 ```

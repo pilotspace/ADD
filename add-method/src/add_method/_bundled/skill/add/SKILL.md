@@ -134,8 +134,8 @@ checks, note why under `## LOG`, commit `refreeze(<slug>): <why>`. Other tests a
 
 ### 3 · Verify — trust evidence, not the diff
 
-1. **Seal intact:** `F=$(git log -1 --format=%H --grep='freeze(<slug>)'); test -n "$F" &&` then
-   `git diff --exit-code $F HEAD -- .add/tasks/<slug>.md <check files>` exits 0. No freeze or a diff: HARD-STOP.
+1. **Seal intact:** `F=$(git log --format='%H %s' | grep -m1 -E '^[^ ]+ (re)?freeze\(<slug>\):' | cut -d' ' -f1);
+   test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/<slug>.md <check files>` exits 0. No freeze or a diff: HARD-STOP.
 2. **Fresh green:** on the clean committed tree, run `check:` and `regression:`; a red one is back to Build.
    A check you cannot run is not green: record the Quick fallback; the verdict is at best RISK-ACCEPTED.
 3. **Consumers:** a changed `gives:` surface → `git grep` its users, run their tests; a broken one is back to Build.
