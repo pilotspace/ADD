@@ -36,10 +36,10 @@ def C5 (verdict : Evidence → Outcome) : Prop :=
     verdict e = .pass
 
 /-- C6 — a red check or a broken consumer is never closed as a verdict: it goes back to Build,
-unless a security finding or broken seal stops it first. (derived: SKILL.md says only that a
+unless a security finding or broken seal stops it first, and also when another check cannot run. (derived: SKILL.md says only that a
 broken consumer "blocks PASS") -/
 def C6 (verdict : Evidence → Outcome) : Prop :=
-  ∀ e, e.sealIntact = true → e.securityFinding = false → e.checksRan = true →
+  ∀ e, e.sealIntact = true → e.securityFinding = false →
     (e.checksGreen = false ∨ e.consumersGreen = false) → verdict e = .backToBuild
 
 /-- C7 — the seal check is sound: whenever it accepts a history, the contract the verifier reads

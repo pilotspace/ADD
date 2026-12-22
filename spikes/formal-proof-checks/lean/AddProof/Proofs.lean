@@ -24,8 +24,8 @@ theorem c5 : Contract.C5 Impl.verdict := by
   intro e h1 h2 h3 h4 h5 h6; simp [Impl.verdict, *]
 
 theorem c6 : Contract.C6 Impl.verdict := by
-  intro e h1 h2 h3 h4
-  rcases h4 with h4 | h4 <;> simp [Impl.verdict, *]
+  intro e h1 h2 h3
+  rcases h3 with h3 | h3 <;> simp [Impl.verdict, *]
 
 /-- The invariant: while frozen, what the verifier reads equals what was signed. -/
 theorem seal_go (tr : List Event) : ∀ (f : Bool) (a b : Option Nat),

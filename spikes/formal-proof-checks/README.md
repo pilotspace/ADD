@@ -11,7 +11,7 @@ in any skill tree, not part of `test_cmd`.
 | `lean/lakefile.toml`, `lean/lean-toolchain`, `lean/AddProof.lean` | Direction | sealed |
 | `lean/AddProof/Impl.lean` | Build | the code the contract is about (`stubs/` = its Direction-time form) |
 | `lean/AddProof/Proofs.lean` | Build | one theorem per check |
-| `gate.py` | Verify | seal → source → `lake build` → audit → `leanchecker --fresh` |
+| `gate.py` | Verify | seal (every file but Impl and Proofs) → source → `lake build` from the freeze → audit → `leanchecker` |
 | `test_gate.py` | evidence | red at Direction, green at Build, red for each way to fake it |
 
 ```sh
@@ -25,3 +25,6 @@ Three ways to write `requires` / `ensures` on code that Lean compiles and runs:
 a proof argument (`at!`, no run-time bounds check), a subtype return (`larger`), and a Hoare
 triple on imperative code proved by `mvcgen` (`sumTo_spec`).
 `lean Contracts.lean` → axioms ⊆ {propext, Classical.choice, Quot.sound}; `lean --run Contracts.lean` → `at 2 = 4  larger 3 7 = 7  sumTo 10 = 45`.
+
+`oracle.py` compares seal commands with the Lean model on 150 random git histories
+(`python3 oracle.py <built copy of lean/>`): `--grep` lookup 23 false greens, subject-only lookup 0.

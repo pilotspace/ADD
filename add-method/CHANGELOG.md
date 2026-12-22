@@ -13,8 +13,9 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
   means: five gates (seal · kernel on · build · a sealed audit that binds each proof to its
   statement and allowlists axioms · an independent kernel replay). It also gives the falsifier (the
   vacuous build) and the residue a proof leaves. `references/format.md` accepts a
-  `· proof ·` CHECKS line. Evidence: a Lean 4 spike with nine mutation probes
-  (`.add/tasks/formal-proof-checks.md`).
+  `· proof ·` CHECKS line. The gate seals every file the build does not own and builds from the
+  freeze commit, so an added build file cannot swap the contract. Evidence: a Lean 4 spike that
+  replays each way to fake a green (`spikes/formal-proof-checks/`).
 
 ### Fixed
 - **A commit body can no longer move the seal.** The seal lookup used `git log --grep`, which also

@@ -99,10 +99,13 @@ build-owned. At Direction the proofs are stubs (`theorem c2 : Contract.C2 Impl.v
 so the gate is red on the missing proof, not on a missing import.
 
 **Proof green** — five gates, in order. A gate you cannot run is not green.
-1. **Seal** — the vocabulary, statements, audit and build config (`lakefile`, `lean-toolchain`) are
-   unchanged since the freeze, exactly as for any check file (SKILL.md, Verify step 1).
+1. **Seal** — PLAN lists the build-owned files (implementation, proofs). Every other file in the proof
+   project is sealed: one changed or added since the freeze is red. A list of sealed files is not
+   enough, because Lake prefers an added `lakefile.lean` to the sealed `lakefile.toml`, and it can
+   point the build at a weakened copy of the contract.
 2. **Kernel on** — no build-owned file sets `debug.skipKernelTC` (or the tool's equivalent).
-3. **Build** — `lake build` (Lean 4) or the verified build (Rattle) succeeds.
+3. **Build** — `lake build` (Lean 4) or the verified build (Rattle) succeeds in a fresh directory
+   assembled from the freeze commit plus the committed build-owned files, so no other file reaches it.
 4. **Audit** — a sealed audit that imports only the proof assistant, loads the compiled environment
    at run time, and for each check confirms two facts. (a) The proof's type *is* `Statement impl`,
    by exact expression equality, so a proof of `True` under the sealed name is red. (b) Every axiom
@@ -110,9 +113,13 @@ so the gate is red on the missing proof, not on a missing import.
    allowlist, never a denylist: Lean 4.33 turns each `native_decide` into a fresh axiom of its own,
    which no list of known names catches. The audit walks the declarations itself, because Lean's
    `collectAxioms` first reads a table stored in the `.olean` files, and the build wrote those.
-5. **Replay** — an independent kernel re-checks everything from scratch: `leanchecker --fresh <Root>`
-   (Lean), or `antt-core --show <NAME>` on a fresh cache (AnTT), which also prints the elaborated
-   statement for the second reader to compare with intent.
+5. **Replay** — the kernel re-checks the compiled project: `leanchecker <Root>` (Lean, about a second on a
+   small project; `leanchecker --fresh <Root>` also re-checks the Lean library, minutes), or
+   `antt-core --show <NAME>` on a fresh cache (AnTT), which also prints the elaborated statement for
+   the second reader to compare with intent. Only this gate catches a declaration that skipped the kernel.
+
+These gates stop shortcuts, not hostile code: build files run code while they compile. Build
+untrusted code in a sandbox.
 
 **Falsifier.** A kernel already refuses a wrong proof, so a proof check's falsifier is the *vacuous
 build*: an implementation that satisfies the other theorems trivially. For example, a verdict that
@@ -124,7 +131,7 @@ on the real code, or name the gap in the verdict. A proof about the code itself 
 x86 executable) narrows that gap to the tool's trusted base: Rattle trusts its front end (source →
 MIR) and is a research preview, unaudited, with known holes. Name the trusted base in `residue:`; a
 proof is never the only gate on a release.
-Worked example: a Lean 4 gate with nine mutation probes (`.add/tasks/formal-proof-checks.md`).
+Worked example: a Lean 4 gate and the fakes it refuses (`.add/tasks/formal-proof-checks.md`).
 
 ## 4 · Evidence the builder never saw
 

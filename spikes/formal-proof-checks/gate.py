@@ -2,29 +2,33 @@
 """Proof gate for an ADD `proof` check kind (spike — throwaway, not shipped).
 
 A proof check is green only when all five hold, in order:
-  1. seal     — the sealed files (statements, vocabulary, audit, build config) are byte-identical
-                to the freeze commit, committed and in the working tree;
+  1. seal     — every file except the build-owned ones is identical to the freeze commit, with none
+                added, and nothing tracked is uncommitted;
   2. source   — no build-owned file switches off the kernel (`debug.skipKernelTC`);
-  3. build    — `lake build` succeeds;
+  3. build    — `lake build` succeeds in a fresh directory assembled from the freeze commit plus the
+                committed build-owned files, so no other file can reach it;
   4. audit    — the sealed Audit.lean binds each proof to exactly its sealed statement and finds
-                no axiom outside {propext, Classical.choice, Quot.sound} (so no sorryAx, no
-                native_decide's minted axioms, no axiom the build declared);
-  5. kernel   — `leanchecker --fresh` replays every declaration through a fresh kernel.
+                no axiom outside {propext, Classical.choice, Quot.sound};
+  5. kernel   — `leanchecker` replays the project's modules through the kernel. This is the only
+                gate that catches a declaration added without it.
+
+It stops shortcuts, not hostile code: Lean files run code while they compile.
 
 Usage: gate.py <lean-project-dir> <freeze-sha>     exit 0 = green, 1 = red (reason on stderr)
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
 import sys
+import tarfile
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SEALED = ("lakefile.toml", "lean-toolchain", "AddProof.lean", "AddProof/Spec.lean",
-          "AddProof/Contract.lean", "Audit.lean")
-BUILD_OWNED_GLOB = "AddProof/**/*.lean"
+BUILD_OWNED = ("AddProof/Impl.lean", "AddProof/Proofs.lean")
 KERNEL_OFF = "debug.skipKernelTC"
 LEAN_BIN = Path(os.environ.get("LEAN_HOME", "/opt/lean4")) / "bin"
 
@@ -42,34 +46,54 @@ def _run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=cwd, env=env, text=True, capture_output=True, check=False)
 
 
-def gate(project: Path, freeze: str) -> Result:
-    # 1 · seal: committed history and the working tree
-    diff = _run(["git", "diff", "--name-only", freeze, "--", *SEALED], project)
-    if diff.returncode != 0:
-        return Result(False, "seal", f"git diff failed: {diff.stderr.strip()}")
-    if changed := diff.stdout.split():
-        return Result(False, "seal", f"sealed files changed since freeze: {changed}")
+def _git(project: Path, *args: str) -> bytes:
+    return subprocess.run(["git", *args], cwd=project, capture_output=True, check=True).stdout
 
+
+def _changed(project: Path, *revs: str) -> set[str]:
+    out = _git(project, "diff", "--name-only", "--no-renames", "--relative", "-z", *revs)
+    return {name for name in out.decode().split("\0") if name}
+
+
+def gate(project: Path, freeze: str) -> Result:
+    # 1 · seal: the build may change only what it owns, and only committed content is judged
+    try:
+        broken = _changed(project, freeze, "HEAD") - set(BUILD_OWNED) | _changed(project, "HEAD")
+    except subprocess.CalledProcessError as e:
+        return Result(False, "seal", f"git diff failed: {e.stderr.decode().strip()}")
+    if broken:
+        return Result(False, "seal", f"changed or added since the freeze, or uncommitted: {sorted(broken)}")
+
+    with tempfile.TemporaryDirectory(prefix="proof-gate-") as tmp:
+        tree = Path(tmp)
+        with tarfile.open(fileobj=io.BytesIO(_git(project, "archive", freeze))) as sealed:
+            sealed.extractall(tree, filter="data")
+        for name in BUILD_OWNED:
+            (tree / name).write_bytes(_git(project, "show", f"HEAD:./{name}"))
+        return _judge(tree)
+
+
+def _judge(tree: Path) -> Result:
     # 2 · source: the kernel stays on
-    for path in sorted(project.glob(BUILD_OWNED_GLOB)) + [project / "AddProof.lean"]:
-        if KERNEL_OFF in path.read_text(encoding="utf-8"):
-            return Result(False, "source", f"{path.relative_to(project)} turns the kernel off")
+    for name in BUILD_OWNED:
+        if KERNEL_OFF in (tree / name).read_text(encoding="utf-8"):
+            return Result(False, "source", f"{name} turns the kernel off")
 
     # 3 · build
-    build = _run(["lake", "build"], project)
+    build = _run(["lake", "build"], tree)
     if build.returncode != 0:
         return Result(False, "build", build.stdout[-2000:] + build.stderr[-2000:])
 
     # 4 · audit (sealed): statement binding + axiom allowlist
-    audit = _run(["lake", "env", "lean", "--run", "Audit.lean"], project)
+    audit = _run(["lake", "env", "lean", "--run", "Audit.lean"], tree)
     checks = [json.loads(line) for line in audit.stdout.splitlines() if line.startswith("{")]
     bad = [c for c in checks if not c["ok"]]
     if audit.returncode != 0 or bad or not checks:
         why = "; ".join(f"{c['check']}: {c['why']} {c.get('axioms', '')}" for c in bad)
         return Result(False, "audit", why or audit.stderr.strip(), checks)
 
-    # 5 · kernel replay, independent of the elaborator that built the proofs
-    replay = _run(["lake", "env", "leanchecker", "--fresh", "AddProof"], project)
+    # 5 · kernel replay of every AddProof module, on top of the installed Lean library
+    replay = _run(["lake", "env", "leanchecker", "AddProof"], tree)
     if replay.returncode != 0:
         return Result(False, "kernel", replay.stdout[-2000:] + replay.stderr[-2000:], checks)
 

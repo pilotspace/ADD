@@ -6,9 +6,8 @@ open AddProof
 
 def verdict (e : Evidence) : Outcome :=
   if e.securityFinding || !e.sealIntact then .hardStop
-  else if !e.checksRan then .riskAccepted
   else if !e.checksGreen || !e.consumersGreen then .backToBuild
-  else if e.knownRisk then .riskAccepted
+  else if !e.checksRan || e.knownRisk then .riskAccepted
   else .pass
 
 /-- Walks the history: once frozen, any silent contract edit breaks the seal; verify needs a freeze. -/
