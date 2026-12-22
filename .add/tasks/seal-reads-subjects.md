@@ -1,7 +1,7 @@
 ---
 type: Task
 title: the seal is found by commit subject, so a commit body that mentions a freeze can no longer move it
-status: build
+status: done
 kind: fix
 risks: [false-green, method-drift]
 scope: [add-method/skill/add/SKILL.md, add-method/skill/add/references/explore.md, add-method/src/add_method/_bundled/skill/add/, .claude/skills/add/, add-method/tests/test_seal_reads_subjects.py, add-method/docs/, add-method/BEYOND-CODE.md, add-method/GETTING-STARTED.md, add-method/CHANGELOG.md, spikes/formal-proof-checks/, .add/specs/method.md]
@@ -39,4 +39,13 @@ regression: cd add-method && python3 -m pytest -q
 - refreeze: C2's sample-mix guard (≤ 30 accepting of 40) was an arbitrary bound; the sample held 33 and 7, and all 40 agreed. Now 5–35, and the histories replay in parallel (19 s before). What C2 asserts about the command is unchanged
 
 ## EVIDENCE
-<written once, at verify>
+freeze: aee6fe3 · refreeze: 0b4fd29 · head: 79d5f0f
+seal: the new command on this task → 0b4fd29, exit 0 (this task file, test_seal_reads_subjects.py, test_seal_needs_a_freeze.py)
+red at freeze: 10 failed, 2 passed (the two are the look-alikes `--grep` already refused: `freeze(t2)`); after the refreeze the old command still disagrees with the model on 4 of 40 histories
+check + regression: `cd add-method && python3 -m pytest -q` → exit 0 · 229 passed, 2 skipped · `python3 -m pytest -q benchmark/tests` → 557 passed, 16 skipped · book_lint exit 0
+second evidence: 150 random histories against the Lean model (contractOf/signedOf) before the build: shipped command 23 false greens, subject-only lookup 0, wrongly refused 0
+consumers: S1 → 5 book pages, GETTING-STARTED and add-value.html updated; benchmark arms and blog are frozen records, unchanged
+residue: security: slugs are the only text placed in the pattern and are chosen by the task's author · concurrency: n/a · architecture: one shell pipeline (git, grep, cut), no engine code · open: A2, a mistyped path to a doc-only check file is not detected
+probes: none — not security work; C2 is the generated-input probe
+lens: method-steward (cold reread) · found: squash merges carry freeze lines in their body, seen in this repo at ae2c87d
+verdict: PASS
