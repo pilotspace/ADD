@@ -34,8 +34,10 @@ REFERENCES = ("references/format.md", "references/explore.md", "references/evide
               "references/personas.md")
 
 
-def test_the_method_is_one_skill_file_and_four_references():
-    assert _method_files(SKILL) == {"SKILL.md", *REFERENCES}
+def test_the_method_is_one_skill_file_four_references_and_the_seal_script():
+    """The seal moved from prose into scripts/seal.sh (POSIX sh + git): a command a test can hold,
+    not a sentence an agent can misread. It is the only executable the method ships."""
+    assert _method_files(SKILL) == {"SKILL.md", *REFERENCES, "scripts/seal.sh"}
 
 
 def test_references_are_routed_by_a_trigger():
@@ -193,7 +195,8 @@ def test_skill_prose_sends_the_model_to_no_cli():
 def test_git_is_the_seal():
     text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     assert "freeze(" in text, "the freeze commit convention is not stated"
-    assert "git diff" in text, "verify does not diff the sealed files against the freeze commit"
+    assert "$S check" in text, "verify does not run the seal check"
+    assert "git diff" in (SKILL / "scripts" / "seal.sh").read_text(encoding="utf-8"), "seal.sh diffs nothing"
 
 
 def test_a_task_needs_no_second_file():

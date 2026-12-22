@@ -47,6 +47,9 @@ def _evidence_link(runs_root: pathlib.Path, arm: str, wm: int, record: RunRecord
 def _render_cell(arm: str, wm: int, metric: str, record: RunRecord | None, runs_root: pathlib.Path) -> str:
     if record is None:
         return NOT_RUN
+    if record.status != "done":
+        # zero metrics on a failed run are not measurements (bench-harness-fixes M2)
+        return f"{record.status} — {_evidence_link(runs_root, arm, wm, record)}"
 
     if metric in ("regression_rate", "context_rot_slope") and wm in (1, 2):
         value_text = NA_BY_DEFINITION
@@ -230,7 +233,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="benchmark.report")
     parser.add_argument("--trust", action="store_true")
     parser.add_argument("--runs-root", default=None)
-    parser.add_argument("--family", default="wm", choices=("wm", "hv", "amb"))
+    parser.add_argument("--family", default="wm", choices=("wm", "hv", "amb", "goal"))
     parser.add_argument("--arms", nargs="*", default=list(ARM_NAMES))
     parser.add_argument("--steps", nargs="*", type=int, default=[1, 2, 3])
     args = parser.parse_args(argv)

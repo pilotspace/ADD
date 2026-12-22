@@ -7,6 +7,7 @@ single-process, no concurrency (§1 chosen framing).
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -179,7 +180,8 @@ def _invoke_interruptible(
 
 
 def _invoke_once(
-    argv: list[str], *, cwd: pathlib.Path, timeout_s: float, log_path: pathlib.Path
+    argv: list[str], *, cwd: pathlib.Path, timeout_s: float, log_path: pathlib.Path,
+    meta: dict | None = None,
 ) -> tuple[str, list[str], float]:
     """Run one attempt. Returns (outcome, stdout_lines, first_edit_elapsed_s).
 
@@ -205,6 +207,8 @@ def _invoke_once(
     try:
         stdout_text, _ = proc.communicate(timeout=timeout_s)
         rc = proc.returncode
+        if meta is not None:
+            meta["rc"] = rc
         outcome = "done" if rc == 0 else "failed"
         lines = (stdout_text or "").splitlines()
         elapsed_total = time.monotonic() - start
@@ -304,13 +308,23 @@ def _is_edit_event(event: object) -> bool:
 def _parse_tokens_and_cost(lines: list[str]) -> tuple[int, float, bool]:
     """Return (tokens_total, cost_usd, unparseable) from the stream-json
     lines' final result event, per the pinned live-spike field names."""
+    # Only the `result` event is authoritative (bench-harness-fixes M6): assistant events
+    # carry placeholder usage, so the old "any usage" fallback could read a placeholder as
+    # the run's total. `modelUsage` covers every model the run called, subagents included;
+    # `usage` is the main thread only, which under-counted arms that delegate.
     for line in reversed(lines):
         with contextlib.suppress(json.JSONDecodeError):
             event = json.loads(line)
-            if not isinstance(event, dict):
+            if not isinstance(event, dict) or event.get("type") != "result":
                 continue
+            model_usage = event.get("modelUsage")
+            if isinstance(model_usage, dict) and model_usage:
+                tokens_total = sum(
+                    int(m.get(k, 0) or 0) for m in model_usage.values() if isinstance(m, dict)
+                    for k in ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"))
+                return tokens_total, float(event.get("total_cost_usd", 0.0)), False
             usage = event.get("usage")
-            if isinstance(usage, dict) and ("total_cost_usd" in event or usage):
+            if isinstance(usage, dict):
                 tokens_total = (
                     int(usage.get("input_tokens", 0))
                     + int(usage.get("cache_creation_input_tokens", 0))
@@ -368,6 +382,47 @@ def _seed_from_prior(
     return f"seeded from {family}{wm - 1}"
 
 
+def _result_event(lines: list[str]) -> dict | None:
+    """The attempt's `type: result` event, or None — its absence is the infrastructure
+    signature (a stream cut or rate-limit kill ends the process before the CLI reports)."""
+    for line in reversed(lines):
+        with contextlib.suppress(json.JSONDecodeError):
+            event = json.loads(line)
+            if isinstance(event, dict) and event.get("type") == "result":
+                return event
+    return None
+
+
+def _workspace_baseline(workspace_dir: pathlib.Path) -> str | None:
+    """HEAD of the workspace's OWN git repo after setup, or None. A workspace nested in the
+    harness repo answers from the parent, so the repo must be the workspace's own."""
+    if not (workspace_dir / ".git").exists():
+        return None
+    out = subprocess.run(["git", "-C", str(workspace_dir), "rev-parse", "HEAD"],
+                         capture_output=True, text=True)
+    return out.stdout.strip() or None if out.returncode == 0 else None
+
+
+def _reset_workspace(workspace_dir: pathlib.Path, baseline: str | None) -> str:
+    """Put the workspace back to its post-setup baseline before a retry. Ignored files
+    (the arm's .venv) stay; everything the failed attempt wrote or committed goes."""
+    if baseline is None:
+        return "reset: unavailable"
+    ok = all(subprocess.run(["git", "-C", str(workspace_dir), *cmd], capture_output=True).returncode == 0
+             for cmd in (["reset", "-q", "--hard", baseline], ["clean", "-qfd"]))
+    return "reset: ok" if ok else "reset: failed"
+
+
+def _provenance(workspace_dir: pathlib.Path, failed_cost: float) -> dict[str, str]:
+    """What actually ran and what the failed attempts cost (bench-harness-fixes M5/M7)."""
+    skill = workspace_dir / ".claude" / "skills" / "add" / "SKILL.md"
+    return {
+        "skill_sha256": hashlib.sha256(skill.read_bytes()).hexdigest() if skill.is_file() else "none",
+        "failed_attempts_cost_usd": f"{failed_cost:.6f}",
+        "token_source": "result event: modelUsage, else usage",
+    }
+
+
 def execute_wm(
     arm: Arm,
     wm: int,
@@ -381,6 +436,7 @@ def execute_wm(
     interrupt: dict | None = None,
     model: str | None = None,
     effort: str | None = None,
+    backoff_s: float = 0.0,
 ) -> RunRecord:
     """Drive one arm x WM end-to-end and write exactly one RunRecord.
 
@@ -456,6 +512,7 @@ def execute_wm(
     lines: list[str] = []
     first_edit_elapsed = 0.0
     attempt_count = 0
+    failed_cost = 0.0
     max_attempts = retries + 1
     interrupt_result: dict | None = None
 
@@ -483,13 +540,30 @@ def execute_wm(
             first_edit_elapsed = 0.0
         max_attempts = 0   # the interrupt path owns its own attempt structure
 
+    # bench-harness-fixes M3/M4/M5: a retry starts from the post-setup baseline, in a clean
+    # transcript, after a backoff when the failure looks like infrastructure.
+    setup_text = transcript_path.read_text(errors="replace")
+    baseline = _workspace_baseline(workspace_dir)
     for attempt_idx in range(max_attempts):
         attempt_count = attempt_idx + 1
         argv = build_argv(prompt_text, agent_cmd, run_model, arm.advisor, run_effort)
+        meta: dict = {}
         outcome, lines, first_edit_elapsed = _invoke_once(
-            argv, cwd=workspace_dir, timeout_s=timeout_s, log_path=transcript_path
+            argv, cwd=workspace_dir, timeout_s=timeout_s, log_path=transcript_path, meta=meta
         )
-        attempts_log.append(f"attempt {attempt_count}: {outcome}")
+        result_event = _result_event(lines)
+        attempts_log.append(f"attempt {attempt_count}: {outcome} rc={meta.get('rc')} "
+                            + ("result" if result_event else "no result"))
+        if outcome != "done" and attempt_count < max_attempts:
+            failed_cost += float((result_event or {}).get("total_cost_usd", 0.0) or 0.0)
+            # keep the failed attempt's evidence beside the run, not inside its transcript
+            transcript_path.with_name(f"transcript.attempt{attempt_count}.jsonl").write_text(
+                "\n".join(lines) + "\n")
+            transcript_path.write_text(setup_text)
+            attempts_log.append(_reset_workspace(workspace_dir, baseline))
+            if result_event is None and backoff_s > 0:
+                time.sleep(backoff_s * attempt_count)   # an infra cut: give the quota room
+            continue
         if outcome == "done":
             break  # a timeout or a failed attempt each consume a retry;
             # only "done" is terminal early — a timeout is retried like any
@@ -511,6 +585,7 @@ def execute_wm(
                     "oracle_report": "",
                     "attempts": "; ".join(attempts_log),
                     **model_fields,
+                    **_provenance(workspace_dir, failed_cost),
                 },
             }
         )
@@ -531,6 +606,7 @@ def execute_wm(
                     "oracle_report": "",
                     "attempts": "; ".join(attempts_log),
                     **model_fields,
+                    **_provenance(workspace_dir, failed_cost),
                 },
             }
         )
@@ -553,6 +629,7 @@ def execute_wm(
         "transcript": str(transcript_path),
         "oracle_report": str(oracle_report_path),
         "attempts": "; ".join(attempts_log),
+        **_provenance(workspace_dir, failed_cost),
         # the failed/timeout records always carried it; a DONE record is the one a same-model
         # comparison is actually read from, so it carries it too (None when a fake agent ran)
         **(model_fields if not agent_cmd else {}),

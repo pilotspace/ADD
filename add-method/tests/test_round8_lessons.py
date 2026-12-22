@@ -34,10 +34,11 @@ def test_assumptions_hold_only_real_silences():
 
 
 def test_persona_index_path_resolves():
-    for name in ("SKILL.md", "references/personas.md"):
-        text = (SKILL / name).read_text(encoding="utf-8")
-        assert "`.add/personas-index/use-when.md`" in text, f"{name} lacks the installed path"
-        assert " `personas-index/use-when.md`" not in text, f"{name} still has the bare path"
+    """The index is named only by its installed path, and only in the reference (refreeze persona-routing)."""
+    ref = (SKILL / "references/personas.md").read_text(encoding="utf-8")
+    assert "`.add/personas-index/use-when.md`" in ref, "references/personas.md lacks the installed path"
+    assert " `personas-index/use-when.md`" not in ref, "references/personas.md still has the bare path"
+    assert "personas-index" not in (SKILL / "SKILL.md").read_text(encoding="utf-8"), "SKILL.md names the index"
 
 
 def test_readmes_state_the_isolated_price():

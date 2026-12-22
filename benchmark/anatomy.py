@@ -114,9 +114,20 @@ def token_anatomy(transcript_path: str | pathlib.Path) -> dict:
     # indices of assistant turns that carry a usage.cache_read (the billed turns)
     assistant_turn_idx: list[int] = []
     total_cache_read = 0
+    seen_ids: set = set()
     for i, msg in enumerate(messages):
         m = msg.get("message", msg)
         if msg.get("type") == "assistant":
+            # stream-json emits one assistant event PER CONTENT BLOCK, each repeating the
+            # message's usage: count each API message once (bench-harness-fixes M10)
+            mid = m.get("id") if isinstance(m, dict) else None
+            if mid is not None and mid in seen_ids:
+                for block in (m.get("content") or []):
+                    if isinstance(block, dict) and block.get("type") == "tool_use":
+                        tool_use_by_id[block.get("id")] = block
+                continue
+            if mid is not None:
+                seen_ids.add(mid)
             for block in (m.get("content") or []):
                 if isinstance(block, dict) and block.get("type") == "tool_use":
                     tool_use_by_id[block.get("id")] = block

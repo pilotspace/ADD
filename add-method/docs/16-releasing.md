@@ -39,6 +39,8 @@ The evidence is already written down. Each bundled milestone's EXIT lines, each 
 
 ## The agent prepares; a person ships
 
+Before the tag: every task since the last tag sits at `status: done` with its `verify(` commit (a RISK-ACCEPTED task counts only after a human's `accept(`), every other commit carries `lane: quick`, and `sh .claude/skills/add/scripts/seal.sh audit <last-tag>` passes.
+
 The agent can prepare everything — the version bumps, the notes, the checks, the verdict. The outward act — the tag that triggers publishing, the deploy — is taken by a person, in a pipeline that owns the credentials, the retries and the rollback. Release behind something that limits the cost of a mistake: a feature flag, a gradual rollout, or both.
 
 ## Watch, and the hotfix path

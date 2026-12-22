@@ -67,6 +67,8 @@ def run_pilot(
     session_mode: str = "fresh",
     model: str | None = None,
     effort: str | None = None,
+    skill_file: pathlib.Path | None = None,
+    backoff_s: float = 0.0,
 ) -> list[RunRecord]:
     """Sequences, PER ARM independently: resolve the arm (load_arm +
     resolve_setup_steps) -> determine the starting WM (find_resume_point
@@ -100,6 +102,8 @@ def run_pilot(
     for arm_name in arms:
         arm = loaded[arm_name]
         resolved_arm = resolve_setup_steps(arm, repo_root_path)
+        if skill_file is not None:
+            resolved_arm = apply_skill_override(resolved_arm, skill_file)
 
         if resume:
             resume_point = find_resume_point(arm_name, runs_root=root)
@@ -121,6 +125,7 @@ def run_pilot(
                 session_mode=session_mode,
                 model=model,
                 effort=effort,
+                backoff_s=backoff_s,
             )
             records.append(record)
             if record.status != "done":
@@ -152,6 +157,20 @@ _REP_METRICS = (
 )
 
 
+def apply_skill_override(arm: Arm, skill_file: pathlib.Path) -> Arm:
+    """A/B of skill text on one arm (bench-harness-fixes M8): copy `skill_file` over the
+    workspace's `.claude/skills/add/SKILL.md` BEFORE the workspace's baseline commit
+    (the `workspace_git.py` step), so the variant is the committed baseline. With no
+    such step the copy is appended. The record's `skill_sha256` names what ran."""
+    src = pathlib.Path(skill_file).resolve()
+    if not src.is_file():
+        raise BenchError(f"skill_file_missing: {src}")
+    copy = f"python3 -c \"import pathlib,shutil; d=pathlib.Path('.claude/skills/add'); d.mkdir(parents=True, exist_ok=True); shutil.copyfile({str(src)!r}, d / 'SKILL.md')\""
+    steps = list(arm.setup_steps)
+    at = next((i for i, s in enumerate(steps) if "workspace_git.py" in s), len(steps))
+    return dataclasses.replace(arm, setup_steps=[*steps[:at], copy, *steps[at:]])
+
+
 def aggregate_reps(records: Sequence[RunRecord]) -> dict:
     """PURE — group `records` by (arm, wm) and, per group, return `n` plus
     {mean, min, max} for every _REP_METRICS entry. No IO. Empty input -> {}.
@@ -163,12 +182,20 @@ def aggregate_reps(records: Sequence[RunRecord]) -> dict:
     metric's entry (only when > 0). A metric with ZERO carriers reports
     {"n_missing": n} alone — never a fabricated 0.0 mean (R1)."""
     groups: dict[tuple[str, int], list[RunRecord]] = {}
+    failed: dict[tuple[str, int], int] = {}
     for record in records:
-        groups.setdefault((record.arm, record.wm), []).append(record)
+        key = (record.arm, record.wm)
+        groups.setdefault(key, [])
+        if record.status == "done":
+            groups[key].append(record)
+        else:
+            # a failed/timeout record carries zero metrics; averaging them in read an
+            # infrastructure cut as fidelity 0.0 (bench-harness-fixes M1)
+            failed[key] = failed.get(key, 0) + 1
 
     summary: dict[tuple[str, int], dict] = {}
     for key, recs in groups.items():
-        entry: dict = {"n": len(recs)}
+        entry: dict = {"n": len(recs), "n_failed": failed.get(key, 0)}
         for label, metric in _REP_METRICS:
             values = [float(r.metrics[metric]) for r in recs if metric in r.metrics]
             missing = len(recs) - len(values)
@@ -202,6 +229,8 @@ def run_reps(
     session_mode: str = "fresh",
     model: str | None = None,
     effort: str | None = None,
+    skill_file: pathlib.Path | None = None,
+    backoff_s: float = 0.0,
 ) -> list[RunRecord]:
     """Run the full arms×wms pilot `reps` times into DISTINCT `runs_root/rep{i}`
     roots (resume disabled per rep so each is an independent fresh sample), and
@@ -228,6 +257,8 @@ def run_reps(
             session_mode=session_mode,
             model=model,
             effort=effort,
+            skill_file=skill_file,
+            backoff_s=backoff_s,
         )
         records.extend(rep_records)
     return records
@@ -258,7 +289,13 @@ def _build_parser() -> argparse.ArgumentParser:
                                 "(default: the pinned meter model)")
     run_all_p.add_argument("--effort", default=None, choices=EFFORT_LEVELS,
                            help="the effort every arm runs at unless its toml sets its own (default: medium)")
-    run_all_p.add_argument("--family", default="wm", choices=("wm", "hv", "amb"))
+    run_all_p.add_argument("--family", default="wm", choices=("wm", "hv", "amb", "goal"))
+    run_all_p.add_argument("--skill-file", default=None,
+                           help="copy this SKILL.md over the arm's installed skill before the "
+                                "workspace baseline commit (A/B of skill text on one arm)")
+    run_all_p.add_argument("--backoff-s", type=float, default=60.0,
+                           help="seconds x attempt to wait before retrying a run that ended "
+                                "with no result event (an infrastructure cut)")
     run_all_p.add_argument("--session-mode", default="fresh", choices=("fresh", "continue"),
                            dest="session_mode",
                            help="continue = ONE persistent workspace + ONE continuing "
@@ -291,10 +328,12 @@ def main(argv: list[str] | None = None) -> int:
                     session_mode=args.session_mode,
                     model=args.model,
                     effort=args.effort,
+                    skill_file=pathlib.Path(args.skill_file) if args.skill_file else None,
+                    backoff_s=args.backoff_s,
                 )
                 for (arm, wm), stats in sorted(aggregate_reps(records).items()):
                     print(
-                        f"{arm} wm{wm}  n={stats['n']}  "
+                        f"{arm} wm{wm}  n={stats['n']} failed={stats['n_failed']}  "
                         f"tokens[mean={stats['tokens']['mean']:.0f} "
                         f"min={stats['tokens']['min']:.0f} max={stats['tokens']['max']:.0f}]  "
                         f"cost[mean={stats['cost']['mean']:.4f} "
@@ -317,6 +356,8 @@ def main(argv: list[str] | None = None) -> int:
                 session_mode=args.session_mode,
                 model=args.model,
                 effort=args.effort,
+                skill_file=pathlib.Path(args.skill_file) if args.skill_file else None,
+                backoff_s=args.backoff_s,
             )
         except BenchError as exc:
             print(str(exc), file=sys.stderr)

@@ -41,7 +41,6 @@ type: Task
 title: transfer between own accounts
 status: build
 kind: feature
-sensitivity: data
 scope: [src/transfers.py, tests/test_transfer_contract.py]
 gives:
   - S1 transfer(ledger, caller, from_id, to_id, amount) -> {from_balance, to_balance} | raises TransferError(status, code)
@@ -122,8 +121,8 @@ Every failure is `NotImplementedError` — the behavior is absent. Red for the r
 With `status: build` set in the task file:
 
 ```bash
-git add .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py src/transfers.py
-git commit -m "freeze(transfer-own-accounts): move money between two accounts the caller owns"
+sh .claude/skills/add/scripts/seal.sh freeze transfer-own-accounts 'python3 -m pytest -q tests/test_transfer_contract.py' \
+    tests/test_transfer_contract.py -- src/transfers.py
 ```
 
 ```text
@@ -211,11 +210,12 @@ The reason goes under `## LOG`, and the task file and check file are committed t
 3a4b3a7 refreeze(transfer-own-accounts): C6 could not fail under the lock-free mutant; accounts now yield on balance reads
 ```
 
-**Verify again, from the refreeze.**
+**Verify again, from the first freeze.**
 
 ```bash
-F=$(git log -1 --format=%H --grep='freeze(transfer-own-accounts)')    # → 3a4b3a7
-git diff $F HEAD -- .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py   # → empty
+sh .claude/skills/add/scripts/seal.sh check transfer-own-accounts
+# → REFREEZE add/transfer-own-accounts/refreeze-1: refreeze(transfer-own-accounts): C6 could not fail …
+# → seal intact: transfer-own-accounts (freeze 1bfa9ee, last seal point 3a4b3a7)
 ```
 
 On a clean tree:

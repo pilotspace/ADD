@@ -55,8 +55,6 @@ The crucial relationship: **the first four feed context to the fifth, where the 
 
 The engine itself is one repeatable flow. Six steps build a feature, a seventh feeds production reality back in, and a step‑0 preamble grounds the whole thing in the code as it actually is.
 
-![The ADD flow — Ground → Specify → Scenarios → Contract → Tests → Build → Verify → Observe, with backward‑correction arrows and a Tests ⇄ Build red/green engine](./add-flow.png)
-
 | # | Step | Produces | Resolves which AI‑era failure |
 |---|------|----------|-------------------------------|
 | 0 | **Ground** | a map of the real files, symbols, and conventions the task touches | aims the spec at reality, not assumption |
