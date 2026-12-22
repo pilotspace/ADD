@@ -1,7 +1,7 @@
 ---
 type: Task
 title: EVIDENCE says what the green does not show
-status: build
+status: done
 milestone: evidence-without-lean
 risks: [method-drift, turn-cost]
 scope: [add-method/skill/add/, add-method/src/add_method/_bundled/skill/add/, .claude/skills/add/, add-method/tests/test_trust_line.py, add-method/docs/, add-method/CHANGELOG.md, ADD-proof-design.md, .add/]
@@ -24,3 +24,15 @@ observes: M1 → share of EVIDENCE sections with a specific `trust:` line in the
 - C1 covers: M1, R:EMPTY · acceptance · add-method/tests/test_trust_line.py::test_the_verdict_step_asks_for_it · falsifier: `trust:` advised in prose but absent from the EVIDENCE list
 - C2 covers: M2 · acceptance · add-method/tests/test_trust_line.py::test_the_examples_show_a_specific_limit · falsifier: an example that says "none"
 - C3 covers: R:BUDGET · regression · add-method/tests/test_skill_only.py · falsifier: a 201st line, a drifted tree
+## EVIDENCE
+freeze: 4cca2b6 · head: 119a70f
+seal: git diff 4cca2b6 119a70f -- .add/tasks/trust-line.md add-method/tests/test_trust_line.py → empty
+check: `cd add-method && python3 -m pytest -q tests/test_trust_line.py` → exit 0 · 2 passed
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 213 passed, 2 skipped; `pytest -q benchmark/tests` → exit 0 · 557 passed, 16 skipped; `mkdocs build --strict` → exit 0; book_lint clean
+consumers: S1 → three skill trees byte-identical; both installer twins green in the regression run
+budget: SKILL.md 200 lines before and after; 13538 → 13709 bytes, shared by the three tasks of this milestone
+residue: security — text only; method-drift — the sentence `trust:` replaces ("not that the code is right in production") is gone from the PASS bullet, constraint 2 still says a green is never proof of enough; turn-cost — one line per task
+probes: none — no security risk
+trust: the guards read words, not behaviour; no agent has been run on this skill, so whether models write a useful `trust:` line is not covered
+lens: build=method-steward · refute=self cold reread · found: 1 in the milestone (a floor sentence in constraint 2 had been cut to save a line; restored before the commit)
+verdict: RISK-ACCEPTED — every check held on this commit. A model may write a vague line; not measured until model-check-yield. Owner: the repository owner, who approved part A on 2026-12-22.
