@@ -1,7 +1,7 @@
 ---
 type: Task
 title: A `model` check for rules that span a sequence of operations
-status: build
+status: done
 milestone: evidence-without-lean
 risks: [method-drift, turn-cost, false-assurance]
 scope: [add-method/skill/add/, add-method/src/add_method/_bundled/skill/add/, .claude/skills/add/, add-method/tests/test_reference_model.py, add-method/docs/, add-method/CHANGELOG.md, ADD-proof-design.md, .add/]
@@ -29,3 +29,15 @@ observes: M1 → `model` checks written, and defects they alone caught, in the n
 - C3 covers: R:COMBINED · acceptance · add-method/tests/test_reference_model.py::test_the_documented_example_fails_a_combined_bug · falsifier: traces too short or values too sparse to collide
 - C4 covers: M3 · acceptance · add-method/tests/test_reference_model.py::test_it_says_what_it_cannot_catch · falsifier: the model sold as proof
 - C5 covers: R:BUDGET · regression · add-method/tests/test_skill_only.py · falsifier: a 201st line, a drifted tree
+## EVIDENCE
+freeze: bd805ca · head: 119a70f
+seal: git diff bd805ca 119a70f -- .add/tasks/reference-model.md add-method/tests/test_reference_model.py → empty
+check: `cd add-method && python3 -m pytest -q tests/test_reference_model.py` → exit 0 · 6 passed
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 213 passed, 2 skipped; `pytest -q benchmark/tests` → exit 0 · 557 passed, 16 skipped; `mkdocs build --strict` → exit 0; book_lint clean
+consumers: S1 → three skill trees byte-identical; both installer twins green in the regression run
+budget: SKILL.md 200 lines before and after; 13538 → 13709 bytes, shared by the three tasks of this milestone
+residue: security — the example runs local code only; false-assurance — the section says it samples and shares the builder's misreadings; turn-cost — asked only where a rule spans a sequence
+probes: none — no security risk; the guard already runs the documented example on one correct build and three combined-operation bugs
+trust: 20,000 sequences, seed 1, up to 12 operations; the 4-of-9 against 9-of-9 comes from one fixture whose bugs and checks have one author; effect on real tasks, cost and escapes not covered
+lens: build=method-steward · refute=self cold reread · found: 1 in the milestone (a floor sentence in constraint 2 had been cut to save a line; restored before the commit)
+verdict: RISK-ACCEPTED — every check held on this commit. Yield and cost are not measured until model-check-yield. Owner: the repository owner, who approved part A on 2026-12-22.

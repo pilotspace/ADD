@@ -12,9 +12,9 @@ In:  the skill (SKILL.md, references/evidence.md, references/format.md), its gua
 Out: Lean (parts B and C of ADD-proof-design.md) · a version bump or release · paid benchmark runs without the owner's budget
 
 ## EXIT
-- [ ] every verdict states what its green does not show — evidence:
-- [ ] every refreeze says whether the contract still refuses all it refused — evidence:
-- [ ] the skill asks for a `model` check where a rule spans a sequence, with an example that runs — evidence:
+- [x] every verdict states what its green does not show — evidence: trust-line · 119a70f (stated in the skill and guarded; adherence is the last box)
+- [x] every refreeze says whether the contract still refuses all it refused — evidence: refreeze-direction · 119a70f (stated in the skill and guarded; adherence is the last box)
+- [x] the skill asks for a `model` check where a rule spans a sequence, with an example that runs — evidence: reference-model · 119a70f (stated in the skill and guarded; adherence is the last box)
 - [ ] on fixtures where the plausible build is wrong, the new skill ships fewer false PASSes than 4.1.0, or catches more seeded bugs, at ≤ 1.3× its cost per task; otherwise the `model` check is cut — evidence:
 
 ## TASKS
