@@ -1,7 +1,7 @@
 ---
 type: Task
 title: Each refreeze says whether the contract got weaker
-status: build
+status: done
 milestone: evidence-without-lean
 risks: [method-drift, false-assurance]
 scope: [add-method/skill/add/, add-method/src/add_method/_bundled/skill/add/, .claude/skills/add/, add-method/tests/test_refreeze_direction.py, add-method/docs/, add-method/CHANGELOG.md, ADD-proof-design.md, .add/]
@@ -26,3 +26,15 @@ observes: M1 → share of refreeze commits labelled in the next benchmark run ·
 - C2 covers: M3 · acceptance · add-method/tests/test_refreeze_direction.py::test_the_report_leads_with_weakened_contracts · falsifier: the label exists but never reaches the human
 - C3 covers: R:SEAL · acceptance · add-method/tests/test_refreeze_direction.py::test_the_seal_lookup_finds_a_labelled_refreeze · falsifier: a subject the documented git command misses · green at the freeze: it guards a lookup that already works
 - C4 covers: R:BUDGET · regression · add-method/tests/test_skill_only.py · falsifier: a 201st line, a drifted tree
+## EVIDENCE
+freeze: 809476a · head: 119a70f
+seal: git diff 809476a 119a70f -- .add/tasks/refreeze-direction.md add-method/tests/test_refreeze_direction.py → empty
+check: `cd add-method && python3 -m pytest -q tests/test_refreeze_direction.py` → exit 0 · 3 passed
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 213 passed, 2 skipped; `pytest -q benchmark/tests` → exit 0 · 557 passed, 16 skipped; `mkdocs build --strict` → exit 0; book_lint clean
+consumers: S1 → three skill trees byte-identical; both installer twins green in the regression run
+budget: SKILL.md 200 lines before and after; 13538 → 13709 bytes, shared by the three tasks of this milestone
+residue: security — text only; false-assurance — the label is the builder's own claim, nothing checks it; unsure defaults to `weakens` and the commit diff stays readable
+probes: the book's `git log --grep='): weakens'` on a scratch repo with a freeze, a `keeps` and a `weakens` → prints only the `weakens` one
+trust: the label is self-declared, not verified; no agent has been run on this skill; whether reviewers act on `weakens` first is not covered
+lens: build=method-steward · refute=self cold reread · found: 1 in the milestone (a floor sentence in constraint 2 had been cut to save a line; restored before the commit)
+verdict: RISK-ACCEPTED — every check held on this commit. The label can be wrong and nothing refuses it; not measured until model-check-yield. Owner: the repository owner, who approved part A on 2026-12-22.
