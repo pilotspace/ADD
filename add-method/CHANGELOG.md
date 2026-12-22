@@ -23,15 +23,15 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
   squash merge. Only a human runs `accept`; `audit` (for CI) fails a self-accepted risk, a floor task
   without a second reader, and a data risk without `rollback:`.
 - **Floor work is decided by data:** PROJECT.md `floor_paths:` and a non-empty `gives:`; every floor
-  task gets the fresh second reader and the refuter. Turn budgets count them.
+  task gets a second reader. Turn budgets count them.
 - **Team rules** in `references/format.md` § Team: a branch per task, pushed seal tags, dependency
   lockfile diffs in EVIDENCE, `lane: quick` lines on Quick commits, a CI workflow, a fixed report
   shape (also in the PR body). Explore findings live in `<slug>.findings.md`, committed as they come.
 - **The agent can no longer pass its own controls alone.** From an independent review of the skill:
   the failing run is kept in `.add/tasks/<slug>.red`; the seal is checked from the first `freeze(` and
   every refreeze is listed, with a loosened check capping the verdict at RISK-ACCEPTED; RISK-ACCEPTED
-  leaves the task at `status: review` until its human owner accepts; the second reader on floor work
-  is a fresh subagent, and a self reread is labelled as not independent. Not benchmarked.
+  leaves the task at `status: review` until its human owner accepts; high-risk work
+  gets a fresh subagent, and a self reread is labelled as not independent. Not benchmarked.
 - **SKILL.md and references agree.** `kind:` in the inline template, `sensitivity:` removed, LOG
   rule matches practice, "beat" defined, the skill description shortened.
 - **Each acceptance check makes its own data.** A new rule never breaks an old fixture. In goal-ab-2, 4 of 6 wm2 builds refroze to repair colliding fixtures. Measured on wm2 (6 runs): fixture refreezes 4/6 → 1/6, turns 119 → 94, cost $2.27 → $1.79.
@@ -42,6 +42,11 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 - **SKILL.md is shorter.** The trim took it from 2,205 words and 200 lines to 2,026 and 186, with every pinned behavior kept; with the goal block and the timestamp sentence it ships at 2,100 words and 192 lines. `observes:` moved from Milestones prose into the task template's PLAN block, and the non-security second reader records its reread in `lens:` instead of an unrecorded "cold reread". Guarded by `tests/test_skill_trim.py`.
 - **The least-privilege default covers reads.** A silent *who* now means only the owner acts on a record *or sees it*, and an unscoped list returns the caller's own. Plans had applied it to DELETE only: on the amb1 benchmark, `GET /bookings` showed every caller's bookings in 39 of 40 runs, 36 of them without a written assumption (`benchmark/results/2026-12-plan-calibration.md`). Guarded by `tests/test_least_privilege_reads.py`.
 - **The risk → second-evidence map moved into SKILL.md.** The CHECKS bullet now names a second check kind for authorization, data, a `gives:` surface and concurrency, and says to record one kind only as an ASSUMPTION. It was only in `references/evidence.md`, read in 2 of 21 benchmark runs; 0 of 9 risk tasks under the shipped skill named a second kind. Words held at the 2,209 ceiling by trimming duplicated lines. On 8 runs, 6 of 8 risk tasks named a second kind (`benchmark/results/2026-12-evidence-inline.md`). Guarded by `tests/test_evidence_inline.py`.
+
+### Fixed
+- **The plugin installs in Claude Desktop and on claude.ai.** Adding `pilotspace/ADD` as a
+  marketplace there failed validation, because claude.ai refuses a plugin that has files in `bin/`.
+  The npm launcher moved from `bin/cli.js` to `npm/cli.js`. `npx @pilotspace/add` works as before.
 
 ## [4.1.0] — 2026-10-07
 

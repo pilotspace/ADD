@@ -191,7 +191,7 @@ def installed_npm(root: Path, tarball: Path, report: dict, stage: str) -> Path:
     run(["npm", "install", "--offline", "--ignore-scripts", "--no-audit",
          "--no-fund", "--no-save", str(tarball)], cwd=root, stage=stage,
         path=str(tarball), report=report)
-    launcher = root / "node_modules" / "@pilotspace" / "add" / "bin" / "cli.js"
+    launcher = root / "node_modules" / "@pilotspace" / "add" / "npm" / "cli.js"
     if not launcher.is_file():
         raise Refusal("MISSING_PAYLOAD", stage, str(launcher), "npm install omitted launcher")
     return launcher
