@@ -1,7 +1,7 @@
 ---
 type: Task
 title: the proof gate builds from the freeze, so no added file can swap the contract, and the model matches the skill
-status: build
+status: done
 kind: fix
 risks: [false-green, method-drift]
 scope: [add-method/skill/add/references/evidence.md, add-method/src/add_method/_bundled/skill/add/references/evidence.md, .claude/skills/add/references/evidence.md, add-method/tests/test_proof_gate_from_the_freeze.py, add-method/CHANGELOG.md, spikes/formal-proof-checks/, .add/specs/method.md, .add/PROJECT.md]
@@ -41,4 +41,14 @@ regression: cd add-method && python3 -m pytest -q
 - C6 covers: R:SHAPE · regression · add-method/tests/test_skill_only.py · falsifier: one tree left behind
 
 ## EVIDENCE
-<written once, at verify>
+freeze: 07e37dd · head: 0bc2b69
+seal: subject lookup → 07e37dd, exit 0 (this task file, test_proof_gate_from_the_freeze.py, test_gate.py)
+red at freeze: C1 and C4 failed because the old gate said GREEN (104 s each), C2 because an untracked file reached the build, C5 4 of 4 failed. C3 was not run against the old gate (its `--fresh` replay of a file importing Lean is very slow); by hand, the audit accepted the forged proof and `leanchecker AddProof` refused it
+check: test_gate.py → 13 passed in 43.78 s · C5 and test_proof_check_kind.py pass inside the full suite
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 233 passed, 2 skipped · `python3 -m pytest -q benchmark/tests` → 557 passed, 16 skipped · book_lint exit 0
+second evidence: `oracle.py`, 150 histories → `--grep` lookup 23 false greens, subject-only lookup 0 false greens and 0 wrongly refused
+consumers: S1 is read only by the skill's own route; format.md's proof line still holds
+residue: security: build code runs while it compiles, so hostile code can defeat the gate (A1, stated in evidence.md) · concurrency: each run has its own temporary directory · architecture: no engine code ships; gate.py stays a spike. No CI here has Lean, so the spike tests run only where Lean is installed
+probes: none beyond C1–C4, which are the executed attacks
+lens: method-steward (cold reread) · found: a stale `.olean` was a second way in, closed by building in a fresh directory
+verdict: PASS
