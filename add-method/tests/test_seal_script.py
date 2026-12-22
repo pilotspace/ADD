@@ -172,11 +172,11 @@ def test_the_seal_survives_a_squash_merge(repo):
     sh(repo, "check", "one")
 
 
-def test_audit_holds_high_risk_tasks_to_a_fresh_second_reader_and_probes(repo):
+def test_audit_holds_high_risk_tasks_to_a_fresh_subagent_and_probes(repo):
     write(repo, ".add/tasks/one.md", TASK.replace("risks: []", "risks: [authorization]"))
     _verified(repo, "PASS")
     r = sh(repo, "audit", ok=False)
-    assert "fresh-subagent second reader" in r.stdout and "refute probes" in r.stdout
+    assert "without a fresh subagent" in r.stdout and "refute probes" in r.stdout
 
 
 def test_audit_accepts_an_annotated_fresh_second_reader(repo):
@@ -189,6 +189,28 @@ def test_audit_accepts_an_annotated_fresh_second_reader(repo):
     write(repo, ".add/tasks/one.md", t)
     sh(repo, "verify", "one", "PASS")
     assert "ok one (done)" in sh(repo, "audit").stdout
+
+
+@pytest.mark.parametrize("risk,log,ok", [
+    ("authorization", "- second reader (self): ok\nrefuter (fresh subagent, security lens): 0 found", True),
+    ("authorization", "- second reader (self): ok\nlens: build=self · refute=general-purpose (fresh subagent): 0", True),
+    ("data loss", "- second reader (self): ok", False),
+    ("authorization", "- second reader (self): ok\nrefuter (no fresh subagent was used)", False),
+    ("authorization", "- second reader (self): ok, so a fresh subagent was skipped", False),
+    ("data", "- second reader (self): ok", True),
+    ("data", "- nobody reread this", False),
+])
+def test_high_risk_needs_one_fresh_subagent_at_either_beat(repo, risk, log, ok):
+    write(repo, ".add/tasks/one.md", TASK.replace("risks: []", f"risks: [{risk}]").replace(
+        "## EVIDENCE", f"rollback: revert\n## LOG\n{log}\n## EVIDENCE"))
+    frozen(repo)
+    write(repo, "calc.py", "def f():\n    return 1\n")
+    git(repo, "commit", "-qam", "build(one): code")
+    t = (repo / ".add/tasks/one.md").read_text().replace("## EVIDENCE\n", "## EVIDENCE\nverdict: PASS\nprobes: p1 exit 0\n")
+    write(repo, ".add/tasks/one.md", t)
+    sh(repo, "verify", "one", "PASS")
+    r = sh(repo, "audit", ok=ok)
+    assert (r.returncode == 0) is ok, r.stdout
 
 
 def test_a_plain_floor_task_may_reread_itself(repo):

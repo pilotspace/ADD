@@ -114,7 +114,7 @@ rollback: <how to undo it>   # required when risks: has data
 **Second reader — every floor task.** One mind wrote rule, check and code; all three can agree and be wrong.
 Before the seal, reread only the request and task file with the counter-lens (§ Personas). Name the likeliest
 wrong readings of RULES and ASSUMPTIONS, fix what holds, log `second reader (self): …`. High-risk work (`risks:`
-names security, authorization, privacy, data or migration): a fresh subagent, `second reader (fresh subagent): …`.
+names security, authorization, privacy, data loss or migration) needs one fresh subagent, here or at Refute.
 
 **Seal:** the checks **must fail because the behavior is absent**, on an assertion or the stub. `$S freeze`
 refuses a green run or an import error. It keeps the run in `<slug>.red`, sets `status: build` and tags `add/<slug>/freeze`.
@@ -137,9 +137,9 @@ Dropping a check or assertions needs `--approved-by <the human who agreed>`. Oth
 3. **Consumers:** a changed `gives:` surface → `git grep` its users, run their tests; a broken one blocks PASS.
 4. **Residue** — what passing tests cannot show: read the diff for **security** (authz, injection, secrets,
    unsafe input) · **concurrency** · **architecture** · each `risks:` lens (`references/evidence.md`).
-5. **Refute** — High-risk work, Security work included: a fresh counter-lens subagent reads the task file.
-   It writes 1–3 executable probes from the frozen rules into `.add/probes/<slug>/`: new values, two
-   rules composed, an implied boundary. Record each output. A break sends you back to Build or to a refreeze. Other tasks: `probes: none — <why>`, or yours.
+5. **Refute** — High-risk work, Security work included: the counter-lens reads the task file. Log
+   `refuter (fresh subagent): …`; `(self)` if the second reader was fresh. Write 1–3 executable probes from the
+   frozen rules into `.add/probes/<slug>/`: new values, composed rules, implied boundaries. Record each output. A break: rebuild or refreeze. Other tasks: `probes: none — <why>`, or yours.
 6. **Verdict** — one, in `## EVIDENCE`: freeze and head sha, commands, exit codes, counts, consumers,
    residue, probes, `lens:` (who looked, what they caught; or `none — why`).
    - `PASS` — seal intact, fresh green, consumers green, residue clean, each `done-when:` answered. PASS means every declared

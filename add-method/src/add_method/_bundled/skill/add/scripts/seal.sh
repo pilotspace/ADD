@@ -186,10 +186,13 @@ audit)
     for sp in $(awk '/^scope:/{sub(/^scope: *\[/,"");sub(/\].*$/,"");gsub(/, */," ");print;exit}' "$t"); do
       for g in $floor; do case $sp in $g) isfloor=1;; esac; done
     done
-    # High risk (security, authorization, privacy, data, migration): a fresh subagent reads and refutes.
-    # Any other floor task: a second reader line, which may be your own reread.
-    if awk '/^risks:/{print;exit}' "$t" | grep -qiE 'secur|auth|privacy|injection|secret|data|migrat'; then
-      grep -qiE 'second reader \(fresh subagent' "$t" || p "high-risk task without a fresh-subagent second reader in ## LOG"
+    # High risk (security, authorization, privacy, data loss, migration): one fresh subagent, as second
+    # reader or as refuter, and refute probes. Any other floor or data task: a second reader line.
+    awk '/^risks:/{print;exit}' "$t" | grep -qi 'data' && isfloor=1
+    if awk '/^risks:/{print;exit}' "$t" | grep -qiE 'secur|auth|privacy|injection|secret|data[ _-]*loss|migrat'; then
+      grep -viE '(no|not a|without a) fresh' "$t" |
+        grep -qiE '(second reader|refuter?)( *\(| *= *)[^.;)]{0,40}fresh[ -]([a-z-]+ )?subagent' ||
+        p "high-risk task without a fresh subagent as second reader or refuter"
       case $st in done|review) grep -qE '^probes: *none' "$t" && p "high-risk task verified without refute probes";; esac
     elif [ "$isfloor" = 1 ]; then
       grep -qiE 'second reader \(' "$t" || p "floor task without a second reader in ## LOG"
