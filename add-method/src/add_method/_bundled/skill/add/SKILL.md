@@ -111,13 +111,13 @@ rollback: <how to undo it>   # required when risks: has data
   a bypass probe · data → a migrate–rollback round trip · `gives:` → consumer tests · concurrency → a
   stress probe. One kind only → say so as an ASSUMPTION (`references/evidence.md`).
 
-**Second reader — every floor task.** One mind wrote rule, check and code; all three can agree and be wrong.
-Before the seal, reread only the request and task file with the counter-lens (§ Personas). Name the likeliest
-wrong readings of RULES and ASSUMPTIONS, fix what holds, log `second reader (self): …`. High-risk work (`risks:`
-names security, authorization, privacy, data loss or migration) needs one fresh subagent, here or at Refute.
+**Second reader — every floor task.** One mind wrote rule, check and code; all can be wrong.
+Before the seal, reread request and task file with the counter-lens (§ Personas). Fix likely wrong
+readings, log `second reader (self): …`; `$S freeze` refuses without it. A reader never widens who may act or see beyond
+the request. High-risk `risks:` (security, authorization, privacy, data loss, migration) need a fresh subagent, here or at Refute.
 
 **Seal:** the checks **must fail because the behavior is absent**, on an assertion or the stub. `$S freeze`
-refuses a green run or an import error. It keeps the run in `<slug>.red`, sets `status: build` and tags `add/<slug>/freeze`.
+refuses a green run or import error. It keeps the run in `<slug>.red`, sets `status: build` and tags `add/<slug>/freeze`.
 
 ### 2 · Build — code to green, inside the lines
 

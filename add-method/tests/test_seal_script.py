@@ -173,7 +173,8 @@ def test_the_seal_survives_a_squash_merge(repo):
 
 
 def test_audit_holds_high_risk_tasks_to_a_fresh_subagent_and_probes(repo):
-    write(repo, ".add/tasks/one.md", TASK.replace("risks: []", "risks: [authorization]"))
+    write(repo, ".add/tasks/one.md", TASK.replace("risks: []", "risks: [authorization]").replace(
+        "## EVIDENCE", "## LOG\n- second reader (self): ok\n## EVIDENCE"))
     _verified(repo, "PASS")
     r = sh(repo, "audit", ok=False)
     assert "without a fresh subagent" in r.stdout and "refute probes" in r.stdout
@@ -198,7 +199,6 @@ def test_audit_accepts_an_annotated_fresh_second_reader(repo):
     ("authorization", "- second reader (self): ok\nrefuter (no fresh subagent was used)", False),
     ("authorization", "- second reader (self): ok, so a fresh subagent was skipped", False),
     ("data", "- second reader (self): ok", True),
-    ("data", "- nobody reread this", False),
 ])
 def test_high_risk_needs_one_fresh_subagent_at_either_beat(repo, risk, log, ok):
     write(repo, ".add/tasks/one.md", TASK.replace("risks: []", f"risks: [{risk}]").replace(
@@ -215,13 +215,45 @@ def test_high_risk_needs_one_fresh_subagent_at_either_beat(repo, risk, log, ok):
 
 def test_a_plain_floor_task_may_reread_itself(repo):
     write(repo, ".add/PROJECT.md", "---\nfloor_paths: [calc.py]\n---\n")
+    line = "## LOG\n- second reader (self): ok\n"
+    write(repo, ".add/tasks/one.md", TASK.replace("## EVIDENCE", line + "## EVIDENCE"))
     _verified(repo, "PASS")
+    assert "ok one (done)" in sh(repo, "audit").stdout
+    write(repo, ".add/tasks/one.md", (repo / ".add/tasks/one.md").read_text().replace(line, ""))
+    git(repo, "commit", "-qam", "log(one): line dropped")
     r = sh(repo, "audit", ok=False)
     assert "without a second reader" in r.stdout and "refute probes" not in r.stdout
-    t = (repo / ".add/tasks/one.md").read_text().replace("## EVIDENCE", "## LOG\n- second reader (self): ok\n## EVIDENCE")
-    write(repo, ".add/tasks/one.md", t)
-    git(repo, "commit", "-qam", "log(one): reader")
-    assert "ok one (done)" in sh(repo, "audit").stdout
+
+
+@pytest.mark.parametrize("old,new,project", [
+    ("risks: []", "risks: [authorization]", ""),
+    ("risks: []", "risks: [data]", ""),
+    ("gives: []", "gives: [S1 f() -> int]", ""),
+    ("gives: []", "gives:\n  - S1 f() -> int", ""),
+    ("risks: []", "risks: []", "---\nfloor_paths: [lib/*, calc*]  # core\n---\n"),
+])
+def test_freeze_refuses_a_floor_task_without_a_second_reader(repo, old, new, project):
+    write(repo, ".add/PROJECT.md", project)
+    task = TASK.replace(old, new)
+    write(repo, ".add/tasks/one.md", task)
+    r = sh(repo, "freeze", "one", CHECK, "check_c.py", "--", "calc.py", ok=False)
+    assert r.returncode == 2 and "second reader (self)" in r.stderr
+    assert "freeze(" not in git(repo, "log", "--format=%s") and not (repo / ".add/tasks/one.red").exists()
+    write(repo, ".add/tasks/one.md", task.replace("## EVIDENCE", "## LOG\n- second reader (self): ok\n## EVIDENCE"))
+    frozen(repo)
+
+
+def test_a_floor_path_matches_a_file_that_does_not_exist_yet(repo):
+    write(repo, ".add/PROJECT.md", "---\nfloor_paths: [auth/*]\n---\n")
+    write(repo, "auth/old.py", "")
+    write(repo, ".add/tasks/one.md", TASK.replace("scope: [calc.py", "scope: [auth/new.py, calc.py"))
+    assert sh(repo, "freeze", "one", CHECK, "check_c.py", "--", "calc.py", ok=False).returncode == 2
+
+
+def test_comments_on_risks_and_gives_do_not_make_a_floor_task(repo):
+    write(repo, ".add/tasks/one.md", TASK.replace("risks: []", "risks: []  # no data, no auth").replace(
+        "gives: []", "gives: []  # nothing"))
+    frozen(repo)
 
 
 def test_a_later_task_may_change_a_verified_tasks_checks(repo):

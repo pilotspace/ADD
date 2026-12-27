@@ -65,6 +65,21 @@ set_status() {  # $1 file $2 from-regex $3 to
   awk -v f="$2" -v t="$3" 'BEGIN{done=0} !done && $0 ~ "^status: *(" f ")[ \t]*(#.*)?$" {print "status: " t; done=1; next} {print}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
 }
 
+risks_of() { awk '/^risks:/{sub(/[ \t]#.*$/,"");print;exit}' "$1"; }
+high_risk() { risks_of "$1" | grep -qiE 'secur|auth|privacy|injection|secret|data[ _-]*loss|migrat'; }
+is_floor() (  # $1 task file → 0 when a second reader is due: high risk, data, gives:, or a floor path in scope:
+  set -f  # floor_paths: and scope: hold patterns, not files to expand
+  high_risk "$1" && exit 0
+  risks_of "$1" | grep -qi 'data' && exit 0
+  awk 'NR>1 && /^---$/{exit} /^gives:/{v=$0; sub(/^gives: */,"",v); sub(/[ \t]*#.*$/,"",v); if (v!="" && v!="[]") f=1; g=1; next} g && /^  *- /{f=1} !/^  /{g=0} END{exit !f}' "$1" && exit 0
+  floor=$(awk '/^floor_paths:/{sub(/^floor_paths: *\[?/,"");sub(/\].*$/,"");gsub(/, */," ");print;exit}' .add/PROJECT.md 2>/dev/null)
+  for sp in $(awk '/^scope:/{sub(/^scope: *\[/,"");sub(/\].*$/,"");gsub(/, */," ");print;exit}' "$1"); do
+    for g in $floor; do case $sp in $g) exit 0;; esac; done
+  done
+  exit 1
+)
+has_reader() { grep -qiE 'second reader \(' "$1"; }
+
 cmd=${1:-}; [ $# -gt 0 ] && shift
 case $cmd in
 freeze)
@@ -76,6 +91,8 @@ freeze)
   for a in "$@"; do if [ "$a" = -- ]; then side=s; elif [ $side = c ]; then checks="$checks $a"; else stubs="$stubs $a"; fi; done
   for f in $checks $stubs; do [ -e "$f" ] || die 1 "$f not found"; done
   [ -n "$checks" ] || die 1 "name at least one check file"
+  is_floor "$t" && ! has_reader "$t" &&
+    die 2 "refused: floor task without a second reader. Reread it with the counter-lens, then log 'second reader (self): <what you found>' (or '(fresh subagent)') under ## LOG"
   red=".add/tasks/$slug.red"; : >"$red"
   run_red "$chk" "$red" "freeze"; r=$?
   [ $r = 2 ] && { rm -f "$red"; die 2 "refused: the checks pass — a seal needs them red"; }
@@ -164,7 +181,7 @@ accept)
 
 Accepted-by: $who" && git tag "add/$slug/accepted" && echo "accepted $slug by $who" ;;
 audit)
-  base=${1:-}; fail=0; floor=$(awk '/^floor_paths:/{sub(/^floor_paths: *\[?/,"");sub(/\]$/,"");gsub(/, */," ");print}' .add/PROJECT.md 2>/dev/null)
+  base=${1:-}; fail=0
   if [ -n "$base" ]; then list=$(git diff --name-only "$base" HEAD -- '.add/tasks/*.md' | sed 's#^\.add/tasks/##;s#\.md$##' | sort -u)
   else list=$(ls .add/tasks/*.md 2>/dev/null | sed 's#^\.add/tasks/##;s#\.md$##'); fi
   for s in $list; do
@@ -182,22 +199,17 @@ audit)
         [ -n "$acc" ] && git log -1 --format=%B "$acc" | grep -qi 'Co-Authored-By: *Claude' && p "accept($s) was made by the agent"
       fi
     fi
-    isfloor=$(awk 'NR>1 && /^---$/{exit} /^gives:/{v=$0; sub(/^gives: */,"",v); if (v!="" && v!="[]") f=1; g=1; next} g && /^  *- /{f=1} !/^  /{g=0} END{print f+0}' "$t")
-    for sp in $(awk '/^scope:/{sub(/^scope: *\[/,"");sub(/\].*$/,"");gsub(/, */," ");print;exit}' "$t"); do
-      for g in $floor; do case $sp in $g) isfloor=1;; esac; done
-    done
     # High risk (security, authorization, privacy, data loss, migration): one fresh subagent, as second
     # reader or as refuter, and refute probes. Any other floor or data task: a second reader line.
-    awk '/^risks:/{print;exit}' "$t" | grep -qi 'data' && isfloor=1
-    if awk '/^risks:/{print;exit}' "$t" | grep -qiE 'secur|auth|privacy|injection|secret|data[ _-]*loss|migrat'; then
+    if high_risk "$t"; then
       grep -viE '(no|not a|without a) fresh' "$t" |
         grep -qiE '(second reader|refuter?)( *\(| *= *)[^.;)]{0,40}fresh[ -]([a-z-]+ )?subagent' ||
         p "high-risk task without a fresh subagent as second reader or refuter"
       case $st in done|review) grep -qE '^probes: *none' "$t" && p "high-risk task verified without refute probes";; esac
-    elif [ "$isfloor" = 1 ]; then
-      grep -qiE 'second reader \(' "$t" || p "floor task without a second reader in ## LOG"
+    elif is_floor "$t"; then
+      has_reader "$t" || p "floor task without a second reader in ## LOG"
     fi
-    awk '/^risks:/{print;exit}' "$t" | grep -qiE 'data|migration' && { grep -qE '^rollback:' "$t" || p "data risk without a rollback: line in PLAN"; }
+    risks_of "$t" | grep -qiE 'data|migration' && { grep -qE '^rollback:' "$t" || p "data risk without a rollback: line in PLAN"; }
     [ $tf = 0 ] && echo "ok $s ($st)"
   done
   exit $fail ;;

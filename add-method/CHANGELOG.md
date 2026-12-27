@@ -12,7 +12,8 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 - **Seal cost fixes (after the seal-enforcement bench: cost +108%, correctness unchanged).** High-risk
   work (`risks:` names security, authorization, privacy, data loss or migration) needs one fresh subagent,
   as second reader or as refuter, plus refute probes; other floor tasks, plain `data` included, log `second reader (self): …`.
-  Subagents run in the foreground and the agent never waits on a wakeup; bare `seal.sh` prints its usage,
+  `freeze` refuses a floor task without a `second reader (` line, and a reader never widens who may act
+  or see beyond the request. Subagents run in the foreground and the agent never waits on a wakeup; bare `seal.sh` prints its usage,
   so the agent does not read the script. `audit` accepts an annotated `(fresh subagent, …)`,
   and a verified task's seal holds from freeze to its verify commit, so a later task may evolve its checks.
 - **The seal is a script, not a sentence.** `skill/add/scripts/seal.sh` (POSIX sh + git, nothing to
