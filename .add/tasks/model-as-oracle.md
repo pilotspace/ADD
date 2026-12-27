@@ -1,7 +1,7 @@
 ---
 type: Task
 title: the skill says how to tie a proof to the code that ships, and makes that the default
-status: build
+status: done
 kind: change
 risks: [false-green, method-drift]
 scope: [add-method/skill/add/references/evidence.md, add-method/src/add_method/_bundled/skill/add/references/evidence.md, .claude/skills/add/references/evidence.md, add-method/tests/test_model_as_oracle.py, add-method/CHANGELOG.md, .add/specs/method.md, .add/PROJECT.md]
@@ -30,4 +30,12 @@ regression: cd add-method && python3 -m pytest -q
 - C2 covers: R:SHAPE · regression · add-method/tests/test_skill_only.py · falsifier: one tree left behind
 
 ## EVIDENCE
-<written once, at verify>
+freeze: 4c6dc92 · head: f8271ed
+seal: subject lookup → 4c6dc92, exit 0 (this task file, test_model_as_oracle.py)
+red at freeze: 3 failed, no such part in evidence.md
+check + regression: `cd add-method && python3 -m pytest -q` → exit 0 · 253 passed, 2 skipped · benchmark/tests in three parts → 557 passed, 16 skipped · book_lint exit 0
+consumers: S1 is reached only through the skill's route to evidence.md; three trees identical (test_skill_only.py)
+residue: security: n/a, prose · concurrency: n/a · architecture: no new file, no engine code · open: these are text checks; whether an agent follows the paragraph has not been measured
+probes: none — not security work
+lens: method-steward (cold reread) · found: the old worked example pointed at a closed task whose findings were later corrected; it now points at the live code
+verdict: PASS
