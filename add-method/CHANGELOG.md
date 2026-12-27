@@ -18,6 +18,11 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
   replays each way to fake a green (`spikes/formal-proof-checks/`).
 
 ### Fixed
+- **Re-running the installer keeps your text in `CLAUDE.md` and `AGENTS.md`.** A stray end marker, or
+  prose that quotes both markers, could make a re-run delete or overwrite your own lines. Now only a
+  marker at the start of a line counts, and only the last whole block is replaced. The npm and pip
+  installers also agree on what an empty file is. The rule is proved in Lean and replayed on both
+  installers (`proofs/managed-block/`).
 - **A commit body can no longer move the seal.** The seal lookup used `git log --grep`, which also
   searches commit bodies, so a later commit that only mentioned `freeze(<slug>)` became the seal and
   hid a weakened check. The lookup now reads commit subjects only.
