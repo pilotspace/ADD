@@ -14,7 +14,7 @@ A proof check is green only when all five hold, in order:
 
 It stops shortcuts, not hostile code: Lean files run code while they compile.
 
-Usage: gate.py <lean-project-dir> <freeze-sha>     exit 0 = green, 1 = red (reason on stderr)
+Usage: gate.py <lean-project-dir> <freeze-sha> [root module, default AddProof]     exit 0 = green, 1 = red (reason on stderr)
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-BUILD_OWNED = ("AddProof/Impl.lean", "AddProof/Proofs.lean")
+BUILD_OWNED = ("Impl.lean", "Proofs.lean")   # inside the project's root module
 KERNEL_OFF = "debug.skipKernelTC"
 LEAN_BIN = Path(os.environ.get("LEAN_HOME", "/opt/lean4")) / "bin"
 
@@ -55,10 +55,11 @@ def _changed(project: Path, *revs: str) -> set[str]:
     return {name for name in out.decode().split("\0") if name}
 
 
-def gate(project: Path, freeze: str) -> Result:
+def gate(project: Path, freeze: str, root: str = "AddProof") -> Result:
+    owned = [f"{root}/{name}" for name in BUILD_OWNED]
     # 1 · seal: the build may change only what it owns, and only committed content is judged
     try:
-        broken = _changed(project, freeze, "HEAD") - set(BUILD_OWNED) | _changed(project, "HEAD")
+        broken = _changed(project, freeze, "HEAD") - set(owned) | _changed(project, "HEAD")
     except subprocess.CalledProcessError as e:
         return Result(False, "seal", f"git diff failed: {e.stderr.decode().strip()}")
     if broken:
@@ -68,14 +69,14 @@ def gate(project: Path, freeze: str) -> Result:
         tree = Path(tmp)
         with tarfile.open(fileobj=io.BytesIO(_git(project, "archive", freeze))) as sealed:
             sealed.extractall(tree, filter="data")
-        for name in BUILD_OWNED:
+        for name in owned:
             (tree / name).write_bytes(_git(project, "show", f"HEAD:./{name}"))
-        return _judge(tree)
+        return _judge(tree, root, owned)
 
 
-def _judge(tree: Path) -> Result:
+def _judge(tree: Path, root: str, owned: list[str]) -> Result:
     # 2 · source: the kernel stays on
-    for name in BUILD_OWNED:
+    for name in owned:
         if KERNEL_OFF in (tree / name).read_text(encoding="utf-8"):
             return Result(False, "source", f"{name} turns the kernel off")
 
@@ -92,8 +93,8 @@ def _judge(tree: Path) -> Result:
         why = "; ".join(f"{c['check']}: {c['why']} {c.get('axioms', '')}" for c in bad)
         return Result(False, "audit", why or audit.stderr.strip(), checks)
 
-    # 5 · kernel replay of every AddProof module, on top of the installed Lean library
-    replay = _run(["lake", "env", "leanchecker", "AddProof"], tree)
+    # 5 · kernel replay of every module under the root, on top of the installed Lean library
+    replay = _run(["lake", "env", "leanchecker", root], tree)
     if replay.returncode != 0:
         return Result(False, "kernel", replay.stdout[-2000:] + replay.stderr[-2000:], checks)
 
@@ -101,10 +102,10 @@ def _judge(tree: Path) -> Result:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
+    if len(argv) not in (3, 4):
         print(__doc__, file=sys.stderr)
         return 2
-    result = gate(Path(argv[1]).resolve(), argv[2])
+    result = gate(Path(argv[1]).resolve(), *argv[2:])
     for c in result.checks:
         print(json.dumps(c))
     print(f"{'GREEN' if result.green else 'RED'} · stage={result.stage}"
