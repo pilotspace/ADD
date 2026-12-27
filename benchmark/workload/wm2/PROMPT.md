@@ -22,4 +22,5 @@ Extend the task/booking REST API and CLI from the previous milestone with:
   by the authenticated caller (no cross-tenant leakage).
 
 Entry contract (must hold for every workload milestone in this benchmark):
-the app must run as `python -m app` serving HTTP on `$PORT`.
+the app must run as `python -m app` serving HTTP on `$PORT`. Use only the Python standard library:
+no third-party packages.

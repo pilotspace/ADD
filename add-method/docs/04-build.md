@@ -20,13 +20,14 @@ Every other test is yours. Write throwaway tests to debug, delete them when they
 
 ## When the direction was wrong
 
-Sometimes the build shows that a rule was wrong, a check was aimed at the wrong thing, or scope must grow. That is legitimate, and it has one honest path: edit the task file and the checks, write why under `## LOG`, and commit
+Sometimes the build shows that a rule was wrong, a check was aimed at the wrong thing, or scope must grow. That is legitimate, and it has one honest path: edit the task file and the checks, write why under `## LOG`, and run
 
 ```bash
-git commit -m "refreeze(transfer-own-accounts): C6 used the wall clock; now uses the injected clock"
+sh .claude/skills/add/scripts/seal.sh refreeze transfer-own-accounts 'python3 -m pytest -q tests/test_transfer_contract.py' \
+    'C6 used the wall clock; now uses the injected clock' tests/test_transfer_contract.py
 ```
 
-Verify then diffs against the **latest** freeze or refreeze commit. The history shows what changed and why — which is the difference between a changed mind and a weakened test.
+The script re-runs the changed checks against the code as it was at the freeze: they must still fail there, or the refreeze is refused. A refreeze that removes a check id or assertions is refused unless you pass `--approved-by <the human who agreed>`; the name goes into the commit. Each refreeze is tagged `add/<slug>/refreeze-<n>`, and Verify lists every one. The history shows what changed and why — which is the difference between a changed mind and a weakened test.
 
 ## Work in small, reviewable steps
 

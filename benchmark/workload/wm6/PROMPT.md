@@ -28,4 +28,5 @@ filters, pagination, recurring, rooms) must keep working under these
 semantics.
 
 Entry contract (must hold for every workload milestone in this benchmark):
-the app must run as `python -m app` serving HTTP on `$PORT`.
+the app must run as `python -m app` serving HTTP on `$PORT`. Use only the Python standard library:
+no third-party packages.

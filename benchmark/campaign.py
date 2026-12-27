@@ -41,7 +41,11 @@ def aggregate(roots) -> dict:
             if rec.get("status") != "done":
                 skipped.append(f"{path} (status: {rec.get('status')!r})")
                 continue
-            arm = arms.setdefault(str(rec.get("arm", "?")),
+            # one arm name can run two skill texts (an A/B): group by the stamped skill hash
+            # too, or the two pool into one arm (bench-harness-fixes M9)
+            skill = str((rec.get("artifacts") or {}).get("skill_sha256") or "")
+            name = str(rec.get("arm", "?")) + (f"@{skill[:8]}" if skill and skill != "none" else "")
+            arm = arms.setdefault(name,
                                   {"reps": 0, "items": {}, "_metrics": {}, "_safe": []})
             arm["reps"] += 1
             detail = (rec.get("artifacts") or {}).get("ambiguity_detail")

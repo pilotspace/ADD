@@ -134,8 +134,10 @@ A one-line stub gives the checks a seam to call, so they fail on missing behavio
 Set `status: build` in the task's frontmatter, then commit the task file and its check files together:
 
 ```bash
-git add .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py
-git commit -m "freeze(transfer-own-accounts): move money between two accounts the caller owns"
+sh .claude/skills/add/scripts/seal.sh freeze transfer-own-accounts 'python3 -m pytest -q tests/test_transfer_contract.py' \
+    tests/test_transfer_contract.py -- src/transfers.py
+# refuses a green run or an import error · keeps the run in .add/tasks/transfer-own-accounts.red
+# sets status: build · commits task file, checks and stubs · tags add/transfer-own-accounts/freeze
 ```
 
 That commit is the seal. From here the task file and every file named in CHECKS are frozen. Verify will prove it with `git diff <freeze> HEAD -- <those files>`, which must print nothing.
@@ -161,4 +163,4 @@ That commit is the seal. From here the task file and every file named in CHECKS 
 - [ ] `scope:`, `gives:`, `check:` and `regression:` are written.
 - [ ] Every Must and Reject is covered by at least one check aimed at a plausible wrong implementation.
 - [ ] The checks ran and failed because the behavior is absent.
-- [ ] `status: build`, and the task file plus check files are committed as `freeze(<slug>)`.
+- [ ] `seal.sh freeze` succeeded: `status: build`, the task file, checks, stubs and `.red` committed as `freeze(<slug>)`, tag `add/<slug>/freeze`.
