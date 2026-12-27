@@ -1,7 +1,7 @@
 ---
 type: Task
 title: re-running the installer never deletes or overwrites the user's own text in CLAUDE.md and AGENTS.md
-status: build
+status: done
 kind: fix
 sensitivity: data
 risks: [data-loss, compatibility]
@@ -44,4 +44,14 @@ regression: cd add-method && python3 -m pytest -q
 - C9 covers: R:SMALL, M3 · regression · add-method/tests/test_npm_pip_parity.py · falsifier: a parser added to each twin
 
 ## EVIDENCE
-<written once, at verify>
+freeze: 4173587 · head: 6a7dea7
+seal: subject lookup → 4173587, exit 0 (this task file, test_managed_block.py, managed_block_vectors.txt, test_npm_pip_parity.py); the gate seals proofs/managed-block except Impl and Proofs
+red at freeze: test_managed_block.py 13 failed, 4 passed; both installers differed from the model on 975 of 1365 files; the gate was RED at the audit (`sorryAx` on C5–C7)
+check: test_managed_block.py green inside the full suite · gate.py proofs/managed-block 4173587 ManagedBlock → GREEN, 3 of 3, axioms propext and Quot.sound
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 250 passed, 2 skipped · test_gate.py 13 passed · `python3 -m pytest -q benchmark/tests` → 557 passed, 16 skipped · book_lint exit 0
+falsifiers: C5–C7, each named bad model is proved in Lean not to satisfy its statement
+consumers: S1 → CLAUDE.md, AGENTS.md and the optional pointer files (`_has_block`) all use the one lookup; both installers write the same bytes
+residue: security: n/a, no new input reaches a command · concurrency: unchanged, last writer wins · architecture: one pattern per installer, no dependency, both at the 350-line limit · model ↔ code: compared for every file of up to 5 lines of 4 kinds, LF and CRLF; longer files rest on the proof plus the code having no length-dependent step · A1–A4 stand
+probes: 5 MB unclosed body, 5 MB closed body and 20,000 begin markers → same bytes from both, under 1 s in total each
+lens: method-steward (cold reread) · found: the installers also disagreed on what an empty file is (BOM, \x1c), closed as M5
+verdict: PASS
