@@ -121,17 +121,24 @@ so the gate is red on the missing proof, not on a missing import.
 These gates stop shortcuts, not hostile code: build files run code while they compile. Build
 untrusted code in a sandbox.
 
+**Model as oracle (the default).** Keep the product in its own language and prove a small model of the
+one rule that matters. (1) Prove the statements about the model. (2) Print the model's answer for
+every small input into a file. (3) Replay that file on the real code in the ordinary test suite, so
+CI needs no proof assistant. The file is sealed, and a check regenerates it from the model wherever
+the proof assistant is installed. A proof with no such comparison says nothing about the code. Name
+the bound (input size, kinds of input) in `residue:`.
+
 **Falsifier.** A kernel already refuses a wrong proof, so a proof check's falsifier is the *vacuous
 build*: an implementation that satisfies the other theorems trivially. For example, a verdict that
 always says HARD-STOP never PASSes wrongly. Each contract carries the theorem that refuses it
 ("clean evidence must PASS").
 
-**Residue.** A proof about a model leaves model ↔ code as residue: tie them with an E1, E2 or E3 check
-on the real code, or name the gap in the verdict. A proof about the code itself (Rattle proves the
+**Residue.** A proof about a model leaves model ↔ code as residue beyond that bound. A proof about the code itself (Rattle proves the
 x86 executable) narrows that gap to the tool's trusted base: Rattle trusts its front end (source →
 MIR) and is a research preview, unaudited, with known holes. Name the trusted base in `residue:`; a
 proof is never the only gate on a release.
-Worked example: a Lean 4 gate and the fakes it refuses (`.add/tasks/formal-proof-checks.md`).
+Worked examples in the ADD repo: a gate and the fakes it refuses (`spikes/formal-proof-checks/`); one
+model replayed on Python and JS, where it found lost user text (`proofs/managed-block/`).
 
 ## 4 · Evidence the builder never saw
 

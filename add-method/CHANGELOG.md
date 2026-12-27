@@ -15,7 +15,8 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
   vacuous build) and the residue a proof leaves. `references/format.md` accepts a
   `· proof ·` CHECKS line. The gate seals every file the build does not own and builds from the
   freeze commit, so an added build file cannot swap the contract. Evidence: a Lean 4 spike that
-  replays each way to fake a green (`spikes/formal-proof-checks/`).
+  replays each way to fake a green (`spikes/formal-proof-checks/`). The default is to prove a small
+  model and replay its answers on your real code, so you keep your language and CI needs no Lean.
 
 ### Fixed
 - **Re-running the installer keeps your text in `CLAUDE.md` and `AGENTS.md`.** A stray end marker, or
