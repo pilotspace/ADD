@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from test_npm_pip_parity import NODE, PKG, TWINS, _installer, both, needs_node, run, same
+from test_npm_pip_parity import NODE, PKG, TWINS, _installer, both, needs_node, same
 
 VECTORS = Path(__file__).with_name("managed_block_vectors.txt")
 MODEL = PKG.parent / "proofs" / "managed-block"
