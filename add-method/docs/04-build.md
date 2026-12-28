@@ -12,7 +12,7 @@ This is the difference between ADD and vague-prompt coding. The same agent that 
 
 ## Three lines you do not cross
 
-1. **Never edit a sealed check or the contract to get green.** A hard check is telling you about the code, not about the check. Weakening it inverts the method: the code would then be judging itself. Verify will catch it anyway — `git diff <freeze> HEAD` on the sealed files must print nothing.
+1. **Never edit a sealed check or the contract to get green.** A hard check is telling you about the code, not about the check. Weakening it inverts the method: the code would then be judging itself. Verify will catch it anyway — `git diff --exit-code <freeze> HEAD` on the sealed files must exit 0.
 2. **Never move a `gives:` surface silently.** Internals are free; the shape other code depends on is not.
 3. **Stay inside `scope:`.** Needing another path means the plan was wrong — which is a refreeze, not a quiet edit.
 

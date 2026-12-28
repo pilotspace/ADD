@@ -72,6 +72,7 @@ observes: R:EXPIRED → auth_refused_total{reason="expired"} · alert if 0 for 2
 - C1 covers: M1 · acceptance · tests/auth/test_session_expiry.py::test_live_session_accepted · falsifier: every session refused
 - C2 covers: R:EXPIRED, A1 · acceptance · tests/auth/test_session_expiry.py::test_expired_at_boundary_refused · falsifier: `expires_at < now`
 - C3 covers: R:REVOKED · acceptance · tests/auth/test_session_expiry.py::test_pre_reset_session_refused · falsifier: checks expiry only
+- C4 covers: R:EXPIRED · proof · Proofs.expiry_refused : Contract.ExpiryRefused Impl.check · falsifier: a check that refuses every session
 
 ## LOG
 - refreeze: C2 aimed at the wrong clock; now uses the injected clock
@@ -92,6 +93,8 @@ verdict: PASS
   a HARD-STOP leaves it at `build`. `dropped` carries `dropped: <reason>` in the CARD.
 - `## EDGES` is optional: `E<n> Given <state> · When <action> · Then <result>` — readable examples.
   A written edge needs a check that covers it.
+- A `· proof ·` check (C4 above) names the proof and its sealed statement applied to the implementation;
+  its statement, vocabulary and audit files are check files for the seal — see evidence.md §3, Proof checks.
 - `## LOG` changes only in a `refreeze(<slug>)` commit. `## EVIDENCE` is written once, at verify.
 - An explore task (`kind: explore`) carries `## QUESTIONS`, `## BUDGET` and `## FINDINGS` instead of
   RULES/CHECKS — see `explore.md`.

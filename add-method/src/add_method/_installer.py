@@ -21,7 +21,10 @@ from pathlib import Path
 
 _GUIDE_BEGIN = "<!-- ADD:BEGIN — managed by the ADD installer; do not edit inside -->"
 _GUIDE_END = "<!-- ADD:END -->"
-_BEGIN_PREFIX = "<!-- ADD:BEGIN"   # also matches a 3.x block, so it is replaced, not duplicated
+# A whole block (proofs/managed-block): BEGIN, no marker in between, END, each at a line start. The
+# prefix also matches a 3.x block, so it is replaced, not duplicated.
+_BLOCK = re.compile(r"(?<![^\n])\ufeff?(<!-- ADD:BEGIN(?:(?!\n\ufeff?<!-- ADD:(?:BEGIN|END -->))[\s\S])*"
+                    r"\n\ufeff?<!-- ADD:END -->)")
 _RETIRED_AGENTS = ("add-worker", "add-advisor", "add", "add-design", "add-build",
                    "add-verify", "add-persona")
 # Other files that may carry an ADD block from 3.x (.clinerules: the 3.x installer + 2.5 engine
@@ -128,6 +131,11 @@ def _write(p: Path, text: str) -> None:
         f.write(text)
 
 
+def _find_block(text: str) -> tuple[int, int] | None:
+    """Where the last whole block starts and ends."""
+    return next((m.span(1) for m in reversed(list(_BLOCK.finditer(text)))), None)
+
+
 def _write_pointer(path: Path) -> str:
     """Rewrite only the managed block; text outside it is never touched. created|updated|unchanged."""
     path = Path(path)
@@ -136,11 +144,10 @@ def _write_pointer(path: Path) -> str:
         _write(path, block + "\n")
         return "created"
     cur = _read(path)
-    end = cur.rfind(_GUIDE_END)
-    begin = -1 if end == -1 else cur.rfind(_BEGIN_PREFIX, 0, end)
-    if begin != -1:
-        nxt = cur[:begin] + block + cur[end + len(_GUIDE_END):]
-    elif cur.strip() == "":
+    found = _find_block(cur)
+    if found:
+        nxt = cur[:found[0]] + block + cur[found[1]:]
+    elif cur.strip(" \t\r\n") == "":
         nxt = block + "\n"
     else:
         nxt = cur.rstrip("\n") + "\n\n" + block + "\n"
@@ -154,13 +161,9 @@ def _write_pointer(path: Path) -> str:
 def _has_block(file: Path) -> bool:
     """A whole managed block (BEGIN ... END) is present. Unreadable or non-UTF-8 reads as no block."""
     try:
-        if not file.is_file():
-            return False
-        text = _read(file)
+        return file.is_file() and _find_block(_read(file)) is not None
     except (OSError, UnicodeDecodeError):
         return False
-    end = text.rfind(_GUIDE_END)
-    return end != -1 and text.rfind(_BEGIN_PREFIX, 0, end) != -1
 
 
 def _write_gemini(folder: Path) -> str:

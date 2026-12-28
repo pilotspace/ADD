@@ -66,6 +66,7 @@ not "how many tests?". Modes:
 | E6 probe after build | written by a second reader after the code exists (§4) | overfitting the visible checks |
 | E7 regression | the relevant host suite | collateral damage |
 | E8 runtime | a monitor or canary after release (§10) | what no test environment shows |
+| E9 proof | a sealed theorem checked by a proof kernel (see Proof checks, below) | every input of its statement, not a sample |
 
 Every task has E1 and E7. Each rule touching a `risks:` item adds one mode that fails independently
 of the first, by risk:
@@ -79,9 +80,65 @@ of the first, by risk:
 | performance, resource | a measured ceiling check (time, memory, calls) |
 | AI / agent behavior | E2 metamorphic relations (§8) |
 | input handling, parsing | E2 generated inputs · E4 |
+| logic with too many cases to enumerate (state machines, protocols, permissions, codecs) | E9 proof of the invariant |
 
 A high-risk rule backed by one mode only is allowed — but say so as an ASSUMPTION
 (`A4 [which] R:EXPIRED relies on acceptance only → …`) so the reviewer sees the thin spot.
+
+### Proof checks (E9)
+
+A test samples inputs; a proof covers every input of its statement. A proof check seals a theorem
+at Direction, and Build has to prove it. It is worth its cost where enumerating cases fails: a state
+machine, a protocol, a permission rule, a parser or codec. Every task still has E1 and E7.
+
+**Layout.** Keep three kinds of file apart. The *vocabulary* (types) and the *statements* are check
+files and are sealed. A statement file imports nothing the build owns and takes the implementation
+as a parameter (`def C2 (verdict : Evidence → Outcome) : Prop := …`). Otherwise build code can
+define syntax that changes how a sealed statement parses. The *implementation* and the *proofs* are
+build-owned. At Direction the proofs are stubs (`theorem c2 : Contract.C2 Impl.verdict := sorry`),
+so the gate is red on the missing proof, not on a missing import.
+
+**Proof green** — five gates, in order. A gate you cannot run is not green.
+1. **Seal** — PLAN lists the build-owned files (implementation, proofs). Every other file in the proof
+   project is sealed: one changed or added since the freeze is red. A list of sealed files is not
+   enough, because Lake prefers an added `lakefile.lean` to the sealed `lakefile.toml`, and it can
+   point the build at a weakened copy of the contract.
+2. **Kernel on** — no build-owned file sets `debug.skipKernelTC` (or the tool's equivalent).
+3. **Build** — `lake build` (Lean 4) or the verified build (Rattle) succeeds in a fresh directory
+   assembled from the freeze commit plus the committed build-owned files, so no other file reaches it.
+4. **Audit** — a sealed audit that imports only the proof assistant, loads the compiled environment
+   at run time, and for each check confirms two facts. (a) The proof's type *is* `Statement impl`,
+   by exact expression equality, so a proof of `True` under the sealed name is red. (b) Every axiom
+   it reaches is on an allowlist (Lean: `propext`, `Classical.choice`, `Quot.sound`). Use an
+   allowlist, never a denylist: Lean 4.33 turns each `native_decide` into a fresh axiom of its own,
+   which no list of known names catches. The audit walks the declarations itself, because Lean's
+   `collectAxioms` first reads a table stored in the `.olean` files, and the build wrote those.
+5. **Replay** — the kernel re-checks the compiled project: `leanchecker <Root>` (Lean, about a second on a
+   small project; `leanchecker --fresh <Root>` also re-checks the Lean library, minutes), or
+   `antt-core --show <NAME>` on a fresh cache (AnTT), which also prints the elaborated statement for
+   the second reader to compare with intent. Only this gate catches a declaration that skipped the kernel.
+
+These gates stop shortcuts, not hostile code: build files run code while they compile. Build
+untrusted code in a sandbox.
+
+**Model as oracle (the default).** Keep the product in its own language and prove a small model of the
+one rule that matters. (1) Prove the statements about the model. (2) Print the model's answer for
+every small input into a file. (3) Replay that file on the real code in the ordinary test suite, so
+CI needs no proof assistant. The file is sealed, and a check regenerates it from the model wherever
+the proof assistant is installed. A proof with no such comparison says nothing about the code. Name
+the bound (input size, kinds of input) in `residue:`.
+
+**Falsifier.** A kernel already refuses a wrong proof, so a proof check's falsifier is the *vacuous
+build*: an implementation that satisfies the other theorems trivially. For example, a verdict that
+always says HARD-STOP never PASSes wrongly. Each contract carries the theorem that refuses it
+("clean evidence must PASS").
+
+**Residue.** A proof about a model leaves model ↔ code as residue beyond that bound. A proof about the code itself (Rattle proves the
+x86 executable) narrows that gap to the tool's trusted base: Rattle trusts its front end (source →
+MIR) and is a research preview, unaudited, with known holes. Name the trusted base in `residue:`; a
+proof is never the only gate on a release.
+Worked examples in the ADD repo: a gate and the fakes it refuses (`spikes/formal-proof-checks/`); one
+model replayed on Python and JS, where it found lost user text (`proofs/managed-block/`).
 
 ## 4 · Evidence the builder never saw
 

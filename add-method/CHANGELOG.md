@@ -6,7 +6,36 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+### Added
+- **Proof checks (E9).** A task can seal a theorem as a check, and the build must prove it: Lean 4
+  today, Rattle + AnTT when it matures. `references/evidence.md` §3 says when a proof earns its
+  cost, how to lay out the files (statements import nothing the build owns), and what "proof green"
+  means: five gates (seal · kernel on · build · a sealed audit that binds each proof to its
+  statement and allowlists axioms · an independent kernel replay). It also gives the falsifier (the
+  vacuous build) and the residue a proof leaves. `references/format.md` accepts a
+  `· proof ·` CHECKS line. The gate seals every file the build does not own and builds from the
+  freeze commit, so an added build file cannot swap the contract. Evidence: a Lean 4 spike that
+  replays each way to fake a green (`spikes/formal-proof-checks/`). The default is to prove a small
+  model and replay its answers on your real code, so you keep your language and CI needs no Lean.
+
 ### Fixed
+- **Re-running the installer keeps your text in `CLAUDE.md` and `AGENTS.md`.** A stray end marker, or
+  prose that quotes both markers, could make a re-run delete or overwrite your own lines. Now only a
+  marker at the start of a line counts, and only the last whole block is replaced. The npm and pip
+  installers also agree on what an empty file is. The rule is proved in Lean and replayed on both
+  installers (`proofs/managed-block/`).
+- **A commit body can no longer move the seal.** The seal lookup used `git log --grep`, which also
+  searches commit bodies, so a later commit that only mentioned `freeze(<slug>)` became the seal and
+  hid a weakened check. The lookup now reads commit subjects only.
+- **The seal check no longer passes without a freeze.** Verify step 1 used to diff `$F` against HEAD;
+  when no `freeze(<slug>)` commit was found (a mistyped slug, a task never frozen), `F` was empty,
+  the diff compared HEAD with a clean working tree, and the seal read as intact. The command now
+  runs `test -n "$F" && git diff --exit-code …`, and a missing freeze or any diff is a HARD-STOP.
+  `references/explore.md` uses the same command. Found by stating the Verify rules as Lean 4
+  theorems (`.add/tasks/formal-proof-checks.md`).
+- **Verify names every outcome.** A red check or a broken consumer goes back to Build (it is not a
+  verdict, so never RISK-ACCEPTED), and verdicts have an order: HARD-STOP outranks RISK-ACCEPTED,
+  which outranks PASS.
 - **The plugin installs in Claude Desktop and on claude.ai.** Adding `pilotspace/ADD` as a
   marketplace there failed validation, because claude.ai refuses a plugin that has files in `bin/`.
   The npm launcher moved from `bin/cli.js` to `npm/cli.js`. `npx @pilotspace/add` works as before.

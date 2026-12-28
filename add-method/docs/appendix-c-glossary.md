@@ -70,7 +70,7 @@ Every term the method uses, defined once.
 
 **Refreeze** — a legitimate change of contract: edit, note why under `## LOG`, commit `refreeze(<slug>): <why>`.
 
-**Seal check** — `git diff <freeze> HEAD -- <sealed files>`, which must print nothing.
+**Seal check** — `git diff --exit-code <freeze> HEAD -- <sealed files>`, which must exit 0. No freeze commit found counts as a broken seal.
 
 **Fresh run** — `check:` and `regression:` run on the committed, clean tree during Verify, with the real exit codes and counts recorded.
 
