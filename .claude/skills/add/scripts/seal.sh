@@ -43,7 +43,7 @@ asserts() {  # $1 commit, rest: paths
   c=$1; shift; n=0
   for p in "$@"; do
     case $p in .add/*) continue;; esac
-    k=$(git show "$c:$p" 2>/dev/null | grep -cE 'assert|expect\(|should|\.to[A-Z(]|t\.(Error|Fatal)|require\.' )
+    k=$(git show "$c:$p" 2>/dev/null | grep -vE '^[[:space:]]*(#|//)' | grep -cE 'assert|expect\(|should|\.to[A-Z(]|t\.(Error|Fatal)|require\.' )
     n=$((n + ${k:-0}))
   done
   echo "$n"
@@ -56,7 +56,7 @@ run_red() {  # $1 check cmd $2 out file $3 label → 0 when red for the right re
   { echo "### $3 · $(date -u +%Y-%m-%dT%H:%M:%SZ)"; sh -c "$1" 2>&1; echo "### exit $?"; } >>"$2"
   rc=$(tail -1 "$2" | awk '{print $3}')
   [ "$rc" = 0 ] && return 2
-  case $rc in 5|126|127) return 4;; esac   # no tests collected · not executable · not found
+  case $rc in 4|5|126|127) return 4;; esac   # usage error · no tests collected · not executable · not found
   tail -n 200 "$2" | grep -qE "ImportError|ModuleNotFoundError|SyntaxError|IndentationError|Cannot find module|ERR_MODULE_NOT_FOUND|error TS[0-9]+|undefined: |cannot find package|no required module" && return 3
   return 0
 }
@@ -119,13 +119,13 @@ freeze)
   git add "$t" "$red" ".add/tasks/$slug.seal" $checks $stubs && git commit -qm "freeze($slug): ${goal:-sealed}" \
     && git tag "add/$slug/freeze" && echo "sealed $slug at $(git rev-parse --short HEAD)" ;;
 refreeze)
-  [ $# -ge 4 ] || die 1 "usage: refreeze <slug> '<check>' '<why>' <check files...> [--approved-by <name>]"
+  [ $# -ge 3 ] || die 1 "usage: refreeze <slug> '<check>' '<why>' [<check files>...] [--approved-by <name>]"
   slug=$1 chk=$2 why=$3; shift 3; t=$(task "$slug"); appr="" files=""
   while [ $# -gt 0 ]; do case $1 in --approved-by) appr=${2:-}; shift 2;; *) files="$files $1"; shift;; esac; done
   F=$(point_commit "$slug" freeze) || true; [ -n "${F:-}" ] || die 1 "$slug was never frozen"
   prev=$(POINTS "$slug" | tail -1); prev=${prev:-$F}
   seal=".add/tasks/$slug.seal"
-  for f in $files; do grep -qxF "$f" "$seal" || echo "$f" >>"$seal"; done
+  for f in "$t" ".add/tasks/$slug.red" "$seal" $files; do grep -qxF "$f" "$seal" 2>/dev/null || echo "$f" >>"$seal"; done
   # shellcheck disable=SC2046
   git add "$t" "$seal" $files
   # Loosening: a check id dropped from CHECKS, or fewer assertions in the sealed check files.
@@ -168,6 +168,12 @@ check)
   [ -n "$at" ] && [ -n "${SEAL_BASE:-}" ] && ! git merge-base --is-ancestor "$V" "$SEAL_BASE" && { strict=$V; at=; }
   [ "$(git log --format=%s | awk -v p="freeze($slug)" 'index($0,p)==1' | wc -l)" -le 1 ] ||
     { echo "FORGED a second freeze($slug) commit"; bad=1; }
+  # A seal tag must sit on its own seal commit: a moved tag signs nothing.
+  for c in $(POINTS "$slug"); do
+    git log -1 --format=%s "$c" | grep -qE "^(re)?freeze\\($slug\\)" || { echo "FORGED a seal point that is not a seal commit"; bad=1; }
+  done
+  first=$(git log --reverse --format='%H%x09%s' | awk -F'\t' -v p="freeze($slug)" 'index($2,p)==1{print $1; exit}')
+  [ -z "$first" ] || [ "$first" = "$F" ] || { echo "FORGED the freeze tag was moved"; bad=1; }
   # The list is read from the signed commits, never from the working tree.
   for p in $( { seal_list "$F" "$slug"; seal_list "$L" "$slug"; } | sort -u ); do
     if [ "$p" = "$t" ]; then
@@ -177,6 +183,9 @@ check)
       git diff --quiet "$L" $at -- "$p" 2>/dev/null && continue
     fi
     [ -n "$strict" ] && resealed "$slug" "$strict" "$p" && continue
+    # The base branch changed it after the seal, and this branch holds exactly the base's copy.
+    [ -n "${SEAL_BASE:-}" ] && [ -n "$(git log --format=%h "$L..$SEAL_BASE" -- "$p")" ] &&
+      git diff --quiet "$SEAL_BASE" -- "$p" && continue
     echo "CHANGED $p (outside a refreeze)"; bad=1
   done
   # Every later seal point must show its own red run, and may not drop anything unapproved.
@@ -213,10 +222,10 @@ audit)
   fail=0; base=""
   if [ -n "${1:-}" ]; then
     base=$(git merge-base "$1" HEAD) || die 1 "no common history with $1"
-    changed=$(git diff --name-only --no-renames "$base" HEAD)
+    changed=$(git -c core.quotepath=off diff --name-only --no-renames "$base" HEAD)
     list=$(echo "$changed" | sed -n 's#^\.add/tasks/\([^/]*\)\.\(md\|seal\)$#\1#p')
     # An open task is audited when the branch touched any path it sealed.
-    for s in $(git ls-tree --name-only "$base" .add/tasks/ | sed -n 's#^\.add/tasks/\(.*\)\.seal$#\1#p'); do
+    for s in $(git -c core.quotepath=off ls-tree --name-only "$base" .add/tasks/ | sed -n 's#^\.add/tasks/\(.*\)\.seal$#\1#p'); do
       git show "$base:$(task "$s")" 2>/dev/null | grep -qE '^status: *done' && continue
       seal_list "$base" "$s" | grep -qxF "$changed" && list="$list $s"
     done
@@ -229,13 +238,20 @@ audit)
     [ -n "$base" ] && git cat-file -e "$base:.add/tasks/$s.seal" 2>/dev/null && had=base
     if [ ! -f "$t" ]; then [ -n "$had" ] && p "the task file was deleted"; continue; fi
     st=$(awk '/^status:/{print $2;exit}' "$t")
+    verdict=$(sed -n 's/^\(- \)\{0,1\}verdict: *\([A-Z-]*\).*/\2/p' "$t" | tail -1)
     if [ ! -f ".add/tasks/$s.seal" ]; then
-      if [ -n "$had" ]; then p "the .seal was deleted"
-      elif [ "$st" != direction ] && [ "$st" != dropped ]; then echo "LEGACY $s (no .seal; not audited)"; fi
+      [ -n "$had" ] && { p "the .seal was deleted"; continue; }
+      [ "$verdict" = HARD-STOP ] && { p "verdict HARD-STOP is open"; continue; }
+      case $st in direction|dropped) continue;; esac
+      if grep -qE '^kind: *explore' "$t"; then
+        [ "$st" != done ] || case $verdict in PASS|RISK-ACCEPTED) ;; *) p "done without a PASS or RISK-ACCEPTED verdict";; esac
+      elif [ -n "$base" ] && ! git cat-file -e "$base:$t" 2>/dev/null; then
+        p "a new task with no .seal: seal it with seal.sh freeze"; continue
+      fi
+      [ $tf = 0 ] && echo "LEGACY $s (no .seal; not audited)"
       continue
     fi
     out=$(SEAL_BASE=$base sh "$0" check "$s" 2>&1) || p "seal: $(echo "$out" | grep -E 'CHANGED|MISSING|FORGED|LOOSENED|no ' | tr '\n' ';')"
-    verdict=$(awk '/^verdict:/{print $2;exit}' "$t")
     [ "$verdict" = HARD-STOP ] && p "verdict HARD-STOP is open"
     if [ "$st" = done ]; then
       case $verdict in PASS|RISK-ACCEPTED) ;; *) p "done without a PASS or RISK-ACCEPTED verdict";; esac
