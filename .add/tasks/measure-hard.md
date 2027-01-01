@@ -29,6 +29,7 @@ orchestrator (a builder here cannot start one).
 
 ## EVIDENCE
 verdict: RISK-ACCEPTED · small n, ceiling on hidden tests; see benchmark/results/2027-01-hard/README.md
+The freeze was a plain commit (6d8114b4), not `seal.sh freeze`, so there is no .seal file and the verify commit is made by hand.
 
 ### Change of method (after the "before review" scores, before any review)
 All 12 builds passed every hidden test (ledger 17/17, sharing 13/13), so Q1 is a tie on the sealed
