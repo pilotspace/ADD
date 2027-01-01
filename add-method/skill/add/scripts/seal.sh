@@ -64,9 +64,10 @@ dir_loosening() {  # $1 old $2 new $3 slug → each file of a sealed directory t
     done
   done
 }
+BUILD_OUTPUT='(^|/)(__pycache__|\.pytest_cache|\.lake)/|\.pyc$'
 # A sealed directory is compared file by file with its bytes on disk: ignore rules and index flags hide nothing.
 snapshot() {  # $1 commit $2 dir → "<blob> <path>" as committed
-  git -c core.quotepath=off ls-tree -r "$1" -- "$2" | awk -F'\t' '{split($1,m," "); print m[3] " " $2}' | LC_ALL=C sort
+  git -c core.quotepath=off ls-tree -r "$1" -- "$2" | awk -F'\t' '{split($1,m," "); print m[3] " " $2}' | grep -vE "$BUILD_OUTPUT" | LC_ALL=C sort
 }
 on_disk() {  # $1 dir → the same for the working tree; a symlink never matches
   find "$1" \( -name .lake -o -name __pycache__ -o -name .pytest_cache \) -prune -o \( -type f -o -type l \) ! -name '*.pyc' -print |
@@ -152,6 +153,9 @@ gates() {  # the gates: list in the committed PROJECT.md, one command a line; an
     /^[^ \t-]/ {on=0; next}
     {exit 3}'
 }
+place() {  # $1 block file $2 task → at the end of ## EVIDENCE
+  awk -v bf="$1" 'function put(){while((getline l < bf)>0) print l} /^## /{if(on){put(); on=0}} {print} /^## EVIDENCE/{on=1} END{if(on) put()}' "$2" >"$2.tmp" && mv "$2.tmp" "$2"
+}
 unprove() {  # drop the recorded proof, and only what is between its markers
   awk '$0=="<!-- proof -->"{skip=1;next} skip && $0=="<!-- /proof -->"{skip=0;next} !skip' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
 }
@@ -198,7 +202,9 @@ freeze)
   set_status "$t" direction build
   goal=$(awk '/^goal:/{sub(/^goal: */,"");print;exit}' "$t")
   # shellcheck disable=SC2086
-  git add "$t" "$red" ".add/tasks/$slug.seal" $checks $stubs && commit "freeze($slug): ${goal:-sealed}" \
+  git add "$t" "$red" ".add/tasks/$slug.seal" $checks $stubs &&
+    git diff --cached --name-only --diff-filter=A | grep -E "$BUILD_OUTPUT" | while IFS= read -r f; do git rm -q --cached -- "$f"; done
+  commit "freeze($slug): ${goal:-sealed}" \
     && git tag "add/$slug/freeze" && echo "sealed $slug at $(git rev-parse --short HEAD)" ;;
 refreeze)
   [ $# -ge 3 ] || die 1 "usage: refreeze <slug> '<check>' '<why>' [<check files>...] [--approved-by <name>]"
@@ -307,6 +313,7 @@ prove)
   slug=$1; shift; t=$(task "$slug")
   grep -q '^## EVIDENCE' "$t" 2>/dev/null || die 1 "$t has no ## EVIDENCE section"
   unprove "$t"   # a run that fails must not leave an older pass looking current
+  mark=$(mktemp); printf '<!-- proof -->\nprove refused: no proof of this task yet\n<!-- /proof -->\n' >"$mark"; place "$mark" "$t"   # stays until a run succeeds
   clean() { d=$(uncommitted); [ -z "$d" ] || { printf '%s\n' "$d" | head -10 >&2; die 2 "refused: commit first ($1); a proof is about a commit"; }; }
   clean "before the run"
   head=$(git rev-parse HEAD)
@@ -335,12 +342,13 @@ prove)
   echo '<!-- /proof -->' >>"$block"
   [ "$(git rev-parse HEAD)" = "$head" ] || die 2 "refused: a command moved HEAD"
   clean "a command changed it"
-  awk -v bf="$block" 'function put(){while((getline l < bf)>0) print l} /^## /{if(on){put(); on=0}} {print} /^## EVIDENCE/{on=1} END{if(on) put()}' "$t" >"$t.tmp" && mv "$t.tmp" "$t"
+  unprove "$t"; place "$block" "$t"
   cat "$block"; rm -f "$block" "$gl" ;;
 verify)
   [ $# -eq 2 ] || die 1 "usage: verify <slug> PASS|RISK-ACCEPTED|HARD-STOP"
   slug=$1 v=$2; t=$(task "$slug")
   sh "$0" check "$slug" >/dev/null || [ "$v" = HARD-STOP ] || die 3 "the seal is broken: run check; the verdict can only be HARD-STOP"
+  [ "$v" = HARD-STOP ] || ! grep -q '^prove refused:' "$t" || die 2 "refused: the last prove failed; fix it and prove again"
   grep -qE "^(- )?verdict: $v" "$t" || die 1 "write ## EVIDENCE with 'verdict: $v' first"
   case $v in PASS|RISK-ACCEPTED) set_status "$t" build done;; HARD-STOP) :;; *) die 1 "bad verdict $v";; esac
   git add "$t"; [ -d ".add/probes/$slug" ] && git add ".add/probes/$slug"
