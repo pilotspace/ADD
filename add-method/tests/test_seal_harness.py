@@ -94,3 +94,87 @@ def test_audit_reaches_a_new_file_in_a_sealed_directory(repo):
     git(repo, "commit", "-qm", "sneak")
     r = sh(repo, "audit", "base", ok=False)
     assert r.returncode == 1 and "FAIL one" in r.stdout
+
+
+# ── found by the refuter ──
+@pytest.mark.parametrize("spelling", ["./proof", "proof//", "ABS"])
+def test_any_spelling_of_the_directory_is_audited(repo, spelling):
+    write(repo, "proof/check.py", "assert False\n")
+    sh(repo, "freeze", "one", "python3 proof/check.py", str(repo / "proof") if spelling == "ABS" else spelling)
+    git(repo, "branch", "base")
+    write(repo, "proof/added.py", "x = 1\n")
+    git(repo, "add", "proof/added.py")
+    git(repo, "commit", "-qm", "sneak")
+    r = sh(repo, "audit", "base", ok=False)
+    assert r.returncode == 1 and "FAIL one" in r.stdout
+
+
+@pytest.mark.parametrize("hide", ["own-gitignore", "info-exclude", "assume-unchanged", "symlink"])
+def test_ignore_rules_and_index_flags_hide_nothing(repo, hide):
+    sealed_dir(repo)
+    if hide == "own-gitignore":
+        write(repo, "proof/.gitignore", ".gitignore\ncalc.py\n")
+        write(repo, "proof/calc.py", "def f():\n    return 1\n")
+    elif hide == "info-exclude":
+        write(repo, ".git/info/exclude", "proof/calc.py\n")
+        write(repo, "proof/calc.py", "def f():\n    return 1\n")
+    elif hide == "assume-unchanged":
+        git(repo, "update-index", "--assume-unchanged", "proof/check.py")
+        write(repo, "proof/check.py", "pass\n")
+    else:
+        (repo / "proof/extra.py").symlink_to("../calc.py")
+    assert sh(repo, "check", "one", ok=False).returncode == 3
+
+
+def test_a_symlink_cannot_be_sealed(repo):
+    write(repo, "real/check.py", "assert False\n")
+    (repo / "proof").symlink_to("real")
+    r = sh(repo, "freeze", "one", "python3 proof/check.py", "proof", ok=False)
+    assert r.returncode != 0 and "symlink" in r.stderr
+
+
+def two_checks(repo, first, second="assert False\n"):
+    write(repo, f"proof/{first}", "assert False\nassert False\n")
+    write(repo, "proof/z.py", second)
+    chk = "cat proof/*.py >/dev/null; python3 proof/z.py"
+    sh(repo, "freeze", "one", chk, "proof")
+    return chk
+
+
+@pytest.mark.parametrize("name,change", [("a.py", "rename"), ("a.py", "pad"), ("vérif.py", "drop"), ("my check.py", "drop")])
+def test_loosening_one_file_of_a_sealed_directory_needs_approval(repo, name, change):
+    chk = two_checks(repo, name)
+    f = repo / "proof" / name
+    if change == "rename":
+        f.rename(repo / "proof/disabled.txt")
+    else:
+        f.write_text("assert False\n")
+        if change == "pad":
+            write(repo, "proof/notes.txt", "assert True\n")
+    r = sh(repo, "refreeze", "one", chk, "keeps: tidy", "proof", ok=False)
+    assert r.returncode == 2 and "loosens" in r.stderr, r.stdout + r.stderr
+
+
+def test_a_non_ascii_check_file_still_counts(repo):
+    write(repo, "test_é.py", "assert False\nassert False\n")
+    sh(repo, "freeze", "one", "python3 test_é.py", "test_é.py")
+    write(repo, "test_é.py", "assert False\n")
+    r = sh(repo, "refreeze", "one", "python3 test_é.py", "keeps: tidy", "test_é.py", ok=False)
+    assert r.returncode == 2 and "loosens" in r.stderr
+
+
+@pytest.mark.parametrize("line", [
+    "second reader (human: TBD): looked", "second reader (human: the user): looked",
+    "no second reader (human: Dana) was available", "TODO: ask for second reader (human: Dana Tran)",
+    "second reader (human: Dana Tran)", "second reader (human: reviewer): looked",
+])
+def test_an_unsigned_or_unfinished_review_line_does_not_count(repo, line):
+    high_risk(repo, f"second reader (self): nothing\n{line}")
+    finish(repo)
+    assert sh(repo, "audit", ok=False).returncode == 1
+
+
+def test_a_reviewer_named_claude_martin_counts(repo):
+    high_risk(repo, "second reader (self): nothing\n- second reader (human: Claude Martin): held")
+    finish(repo)
+    assert sh(repo, "audit", ok=False).returncode == 0

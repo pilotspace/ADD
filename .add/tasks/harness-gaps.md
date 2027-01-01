@@ -17,9 +17,13 @@ why: 5 of 5 ADD 5 workspaces failed audit with no way to turn it green; a sealed
 - M2 the audit failure says both ways to satisfy it (from: pilot)
 - M3 verify accepts the `- verdict:` list form audit already reads (from: this session, verify refused it)
 - M4 SEAL_TRAILERS is appended to every commit seal.sh makes (from: ws9 and this session wrote hooks to get harness trailers)
-- M5 a sealed directory seals every file in it: check fails on a changed, deleted, added or untracked file, ignored build output excepted (from: Lean gate 1, measure-add5)
+- M5 a sealed directory seals every file in it: check fails on a changed, deleted, added or untracked file, whatever git ignores; only .lake, __pycache__, .pytest_cache and *.pyc are excepted (from: Lean gate 1, measure-add5)
 - M6 refreeze still sees assertions dropped inside a sealed directory (derived: M5 must not blind the loosening check)
 - M7 audit reaches an open task when the branch adds a file inside its sealed directory (derived: M5)
+
+- R:HIDE a sealed directory refuses symlinks, and any spelling of its path is audited (from: threat: refuter, an agent hides the change)
+- M8 dropping or emptying any one file of a sealed directory is loosening, whatever its name (from: refuter)
+- R:UNSIGNED the review line starts its line, names a person and says what they found (from: refuter)
 
 ## ASSUMPTIONS
 - A1 [who] a human review line is trusted as written → the script cannot prove who typed it → an agent can forge it, as it can already forge the subagent line
@@ -39,7 +43,16 @@ deps: none
 - C6 covers: M6 · acceptance · ::test_dropping_an_assertion_in_a_sealed_directory_needs_approval · falsifier: counts the directory listing
 - C7 covers: M7 · acceptance · ::test_audit_reaches_a_new_file_in_a_sealed_directory · falsifier: exact path match only
 
+- C8 covers: R:HIDE · acceptance · ::test_any_spelling_of_the_directory_is_audited · falsifier: string prefix match
+- C9 covers: R:HIDE, M5 · acceptance · ::test_ignore_rules_and_index_flags_hide_nothing · falsifier: trusts git's ignore rules
+- C10 covers: R:HIDE · acceptance · ::test_a_symlink_cannot_be_sealed · falsifier: follows the link
+- C11 covers: M8, M6 · acceptance · ::test_loosening_one_file_of_a_sealed_directory_needs_approval · falsifier: one total over the directory
+- C12 covers: M6 · acceptance · ::test_a_non_ascii_check_file_still_counts · falsifier: quoted path counts zero
+- C13 covers: R:UNSIGNED, R:PROXY · acceptance · ::test_an_unsigned_or_unfinished_review_line_does_not_count · falsifier: matches anywhere in the line
+
 ## LOG
 second reader (self): a directory seal that includes .add or the repo root would seal the task's own moving files; name only proof or test directories. `--trailer` must not break a multi-line refreeze body that check reads for Approved-by.
+
+refuter (fresh subagent): broke M5, M6, M7 and R:PROXY with probes, and found non-ASCII single files no longer counted (a regression). Refrozen with C8-C13.
 
 ## EVIDENCE
