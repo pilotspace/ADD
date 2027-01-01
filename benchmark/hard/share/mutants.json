@@ -1,0 +1,1 @@
+["read_any_doc", "revoke_ignored", "expiry_ignored", "deleted_doc_readable", "removed_member_link_lives", "demoted_editor_link_lives", "create_sets_owner", "list_all", "viewer_writes", "patch_sets_owner", "editor_deletes", "editor_grants", "viewer_links", "ttl_unbounded", "revoke_across_docs", "anyone_revokes"]
