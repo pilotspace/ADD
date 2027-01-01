@@ -4,7 +4,7 @@ title: 4.1.1 — a re-run keeps the user's text, the seal check needs a real fre
 status: build
 kind: fix
 risks: [data-loss, false-green, compatibility]
-scope: [add-method/npm/cli.js, add-method/src/add_method/, add-method/skill/add/, .claude/skills/add/, add-method/tests/, add-method/docs/, add-method/BEYOND-CODE.md, add-method/GETTING-STARTED.md, add-method/CHANGELOG.md, add-method/pyproject.toml, add-method/package.json, add-method/package-lock.json, add-method/.claude-plugin/plugin.json, .add/PROJECT.md, .add/specs/method.md]
+scope: [add-method/npm/cli.js, add-method/src/add_method/, add-method/skill/add/, .claude/skills/add/, add-method/tests/, add-method/docs/, add-method/BEYOND-CODE.md, add-method/GETTING-STARTED.md, add-method/scripts/candidate_artifact_smoke.py, add-method/CHANGELOG.md, add-method/pyproject.toml, add-method/package.json, add-method/package-lock.json, add-method/.claude-plugin/plugin.json, .add/PROJECT.md, .add/specs/method.md]
 gives: [S1 what the installer writes to a guidance file, S2 Verify step 1's seal command]
 ---
 ## CARD
@@ -18,6 +18,7 @@ goal: a patch release with three fixes and nothing else · why: 4.1.0 (latest on
 - M5 the seal command takes the newest commit whose subject starts `freeze(<slug>):` or `refreeze(<slug>):`; it fails with no such commit or on any sealed diff, and passes an untouched seal (from: SKILL.md § Direction; reproduced: an empty F diffs a clean tree and passes)
 - M6 SKILL.md step 1 says a missing freeze or a diff is a HARD-STOP; explore.md and the book teach the same command and none looks the seal up with `--grep` (from: SKILL.md HARD-STOP "a green you cannot honestly trust")
 - M7 every version declaration says 4.1.1 and the CHANGELOG has a 4.1.1 entry naming all three fixes, the plugin one included (from: request)
+- M8 the release gate finds each installed package's launcher through that package's own `bin` entry, and still refuses a package whose launcher is missing (from: publish.yml upgrade probe; 4.1.0 ships bin/cli.js, 4.1.1 ships npm/cli.js)
 - R:SCOPE no proof checks, no other Verify rule change, no new engine code or skill file (from: request)
 - R:SMALL each installer stays ≤ 350 lines with no new dependency; SKILL.md ≤ 200 lines, three trees identical (from: tests; PROJECT.md invariants)
 
@@ -44,6 +45,10 @@ observes: M1 → issues about lost or duplicated guidance text after install · 
 - C6 covers: M5 · property · add-method/tests/test_seal_command.py::test_agrees_with_the_model_on_random_histories · falsifier: a command that reads commit bodies
 - C7 covers: M6 · acceptance · add-method/tests/test_seal_command.py::test_broken_seal_is_a_hard_stop, ::test_every_page_teaches_the_new_command · falsifier: one page or tree left behind
 - C8 covers: M7 · acceptance · add-method/tests/test_release_4_1_1.py · falsifier: a bump with no changelog entry for the plugin fix
+- C10 covers: M8 · acceptance · add-method/tests/test_release_4_1_1.py::test_the_release_gate_finds_either_launcher · falsifier: a hard-coded npm/cli.js (today), or one that accepts a missing file
 - C9 covers: R:SCOPE, R:SMALL · regression · add-method/tests/test_skill_only.py, add-method/tests/test_npm_pip_parity.py · falsifier: a new file in a skill tree, a parser in each twin
+
+## LOG
+- refreeze: the local run of the publish gate refused 4.1.1 at the upgrade probe ("npm install omitted launcher"): it looked for npm/cli.js inside the published 4.1.0, which has bin/cli.js. The plugin fix caused it, so the release cannot publish without this; scope grows to the smoke script (M8, C10)
 
 ## EVIDENCE
