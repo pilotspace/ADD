@@ -12,8 +12,8 @@ In:  the seal script and its CI audit · the loop in SKILL.md · secure SDLC lin
 Out: releasing 5.0 · rewriting the book · merging PR #236 or #238
 
 ## EXIT
-- [ ] the seal is a tested script that CI re-runs — evidence: seal-script
-- [ ] the skill teaches the six beats — evidence: add-5-loop-skill
+- [x] the seal is a tested script that CI re-runs — evidence: seal-script
+- [x] the skill teaches the six beats — evidence: add-5-loop-skill
 - [ ] on seeded security and sequence bugs, ADD 5 ships fewer than 4.1 at no more than 30% extra cost — evidence: not run
 
 ## TASKS
