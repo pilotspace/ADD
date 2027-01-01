@@ -1,7 +1,7 @@
 ---
 type: Task
 title: seal.sh holds up under the agent harnesses that run it
-status: build
+status: done
 milestone: add-5-loop
 risks: [false-assurance, security, compatibility]
 scope: [.add/tasks/harness-gaps.md, add-method/skill/add, add-method/src/add_method/_bundled/skill/add, .claude/skills/add, add-method/tests/test_seal_harness.py, add-method/CHANGELOG.md, benchmark/results/2027-01-add5-pilot]
@@ -56,3 +56,11 @@ second reader (self): a directory seal that includes .add or the repo root would
 refuter (fresh subagent): broke M5, M6, M7 and R:PROXY with probes, and found non-ASCII single files no longer counted (a regression). Refrozen with C8-C13.
 
 ## EVIDENCE
+- `seal.sh check harness-gaps` intact; one refreeze (keeps) after the refuter
+- `cd add-method && python3 -m pytest -q`: 368 passed, 2 skipped
+- consumers: benchmark/hard/run.py runs `audit`; SKILL.md and evidence.md describe the new behaviour
+- probes: refuter scripts replayed against the fixed script; all breaks refused except a forged ignored .pyc and a forged name
+- trust: a review line is trusted as written; ignored build output is not watched; the skill wording changes are not run by any agent; macOS `sed`/`grep` not tried
+- residue: security - the gate is stricter than before in every case tried; no new dependency
+- lens: fresh subagent as refuter; it broke M5, M6, M7, R:PROXY and found one regression
+verdict: RISK-ACCEPTED
