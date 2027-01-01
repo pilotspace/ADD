@@ -34,8 +34,8 @@ REFERENCES = ("references/format.md", "references/explore.md", "references/evide
               "references/personas.md")
 
 
-def test_the_method_is_one_skill_file_and_four_references():
-    assert _method_files(SKILL) == {"SKILL.md", *REFERENCES}
+def test_the_method_is_one_skill_file_four_references_and_the_seal_script():
+    assert _method_files(SKILL) == {"SKILL.md", "scripts/seal.sh", *REFERENCES}
 
 
 def test_references_are_routed_by_a_trigger():
