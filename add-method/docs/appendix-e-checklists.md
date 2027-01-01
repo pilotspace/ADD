@@ -40,7 +40,7 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 
 ## Verify
 
-- [ ] `git diff <freeze> HEAD -- <sealed files>` prints nothing.
+- [ ] The freeze commit was found, and `git diff --exit-code <freeze> HEAD -- <sealed files>` exits 0.
 - [ ] `check:` and `regression:` ran fresh on a clean, committed tree; real exit codes and counts recorded.
 - [ ] Residue read: security, concurrency, architecture, plus the kind's lens (migration reversibility · rollback path · keyboard and screen-reader reach · retries and idempotency).
 - [ ] New code is wired: each new entry point has a production caller.

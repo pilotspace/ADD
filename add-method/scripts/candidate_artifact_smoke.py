@@ -191,7 +191,13 @@ def installed_npm(root: Path, tarball: Path, report: dict, stage: str) -> Path:
     run(["npm", "install", "--offline", "--ignore-scripts", "--no-audit",
          "--no-fund", "--no-save", str(tarball)], cwd=root, stage=stage,
         path=str(tarball), report=report)
-    launcher = root / "node_modules" / "@pilotspace" / "add" / "npm" / "cli.js"
+    # Read the package's own `bin` entry: 4.1.0 and older ship bin/cli.js, later ones npm/cli.js.
+    package = root / "node_modules" / "@pilotspace" / "add"
+    try:
+        launcher = package / json.loads((package / "package.json").read_text(encoding="utf-8"))["bin"]["add"]
+    except (OSError, ValueError, KeyError, TypeError):
+        launcher = package / "package.json"
+        raise Refusal("MISSING_PAYLOAD", stage, str(launcher), "npm install declares no launcher")
     if not launcher.is_file():
         raise Refusal("MISSING_PAYLOAD", stage, str(launcher), "npm install omitted launcher")
     return launcher

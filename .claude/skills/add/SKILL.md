@@ -15,7 +15,7 @@ category: workflows
 keywords: [add, aidd, ai-driven-development, spec-first, tdd, contract, evidence, task, explore, persona]
 argument-hint: "<describe the change or goal> | status"
 license: MIT
-metadata: { author: add, version: "4.1.0", format: ABF-1 }
+metadata: { author: add, version: "4.1.1", format: ABF-1 }
 ---
 
 # ADD — direction · evidence · a durable bundle
@@ -134,8 +134,8 @@ checks, note why under `## LOG`, commit `refreeze(<slug>): <why>`. Other tests a
 
 ### 3 · Verify — trust evidence, not the diff
 
-1. **Seal intact:** `F=$(git log -1 --format=%H --grep='freeze(<slug>)')`, then
-   `git diff $F HEAD -- .add/tasks/<slug>.md <check files>` must print nothing.
+1. **Seal intact:** `F=$(git log --format='%H %s' | grep -m1 -E '^[^ ]+ (re)?freeze\(<slug>\):' | cut -d' ' -f1);
+   test -n "$F" && git diff --exit-code $F HEAD -- .add/tasks/<slug>.md <check files>` exits 0. No freeze or a diff: HARD-STOP.
 2. **Fresh green:** on the clean committed tree, run `check:` and `regression:`. A check you cannot run
    is not green: record the Quick fallback; the verdict is at best RISK-ACCEPTED.
 3. **Consumers:** a changed `gives:` surface → `git grep` its users, run their tests; a broken one blocks PASS.
