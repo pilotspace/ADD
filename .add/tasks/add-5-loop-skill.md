@@ -1,7 +1,7 @@
 ---
 type: Task
 title: the skill runs Frame, Direct, Seal, Build, Prove, Ship with secure SDLC and an evidence ladder
-status: build
+status: done
 milestone: add-5-loop
 kind: feature
 risks: [method-drift, security]
@@ -55,3 +55,13 @@ observes: none — prose; the yield comparison with 4.1 is the milestone's open 
 - second reader (fresh subagent, security and DevOps lens): finding 8 taken into M4 and M5.
 
 ## EVIDENCE
+freeze: c85e841b · refreeze: 617728d7 · head: 4db7b7b7
+seal: sh add-method/skill/add/scripts/seal.sh check add-5-loop-skill → intact, 1 refreeze (keeps)
+check + regression: `cd add-method && python3 -m pytest -q` → exit 0 · 331 passed, 2 skipped; `pytest -q ../benchmark/tests` → exit 0 · 557 passed, 16 skipped
+consumers: both installers copy the skill tree whole; npm pack and a built wheel list scripts/seal.sh; candidate_artifact_smoke.py requires it
+gates: this repo's PROJECT.md names none, so no secret scan, static analysis or dependency audit ran here (CodeQL runs on the pull request)
+residue: security — prose only here; method-drift — the book and front-door pages still teach three beats
+probes: fresh subagent; the one skill-side finding (T2 tasks told to do less than the audit asks) became C11
+trust: no agent has run the new loop yet; Lean gates are carried from pull request 238 and were not re-run; cost and bugs caught against 4.1 are not measured; SKILL.md sits at 198 of 200 lines
+lens: build=self · second reader (fresh subagent): 1 taken · refuter (fresh subagent): 1
+verdict: RISK-ACCEPTED — every check holds on this commit; the effect on real tasks is unmeasured. Owner: the repository owner.
