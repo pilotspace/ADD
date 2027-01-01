@@ -18,6 +18,9 @@ why: 1.44x tool calls and 1.45x time against 4.1; task records are about 60% evi
 - R:SELF audit fails a refreeze that loosened the seal when no person approved it and no person signed a review (from: threat: the agent approves its own loosening)
 - M3 SKILL.md asks for: prove instead of separate runs, one line per judgement field, one task per request unless parts ship apart, and no refreeze for a probe that breaks an already frozen rule (from: pilot: 7 refreezes against 2)
 
+- R:OVERSTATE prove runs the sealed check itself, reads PROJECT.md as committed, refuses gates it cannot fully read, multi-line commands, hidden or changed files before and after, and keeps all text it did not write (from: refuter)
+- R:STALE a review that predates a loosening does not cover it (from: refuter)
+
 ## ASSUMPTIONS
 - A1 [which] a probe that breaks a frozen rule is added as an ordinary, unsealed test → fewer refreezes → a later task could edit that test
 - A2 [who] a name cannot be verified → a forged name still passes, as a forged review line does
@@ -35,7 +38,15 @@ deps: none
 - C4 covers: R:SELF · acceptance · ::test_a_self_approved_loosening_fails_audit · falsifier: any Approved-by text passes
 - C5 covers: M3 · acceptance · ::test_the_skill_asks_for_the_cheaper_steps · falsifier: script added, skill unchanged
 
+- C6 covers: R:OVERSTATE · acceptance · ::test_prove_cannot_be_talked_into_a_proof · falsifier: trusts the working tree
+- C7 covers: R:OVERSTATE · acceptance · ::test_no_spelling_of_gates_skips_one · falsifier: a partial list parser
+- C8 covers: R:OVERSTATE, M2 · acceptance · ::test_prove_keeps_agent_text_that_looks_like_a_proof · falsifier: deletes by line shape
+- C9 covers: R:OVERSTATE · acceptance · ::test_prove_runs_the_sealed_check_even_when_not_named · falsifier: runs only what it is given
+- C10 covers: R:SELF · acceptance · ::test_more_proxy_names_are_refused · falsifier: a short list, echo under dash
+- C11 covers: R:STALE · acceptance · ::test_an_older_review_does_not_cover_a_later_loosening · falsifier: any review line
+
 ## LOG
+refuter (fresh subagent): broke M1, M2, R:FAILED and R:SELF with probes. Refrozen with C6-C11.
 second reader (self): prove runs commands from PROJECT.md, which the branch controls, so CI must not run prove on untrusted branches; audit does not call it. A failed prove must not leave an older passing block that looks current, so it removes it.
 
 ## EVIDENCE
