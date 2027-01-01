@@ -1,7 +1,7 @@
 ---
 type: Task
 title: does the optimized ADD 5 loop cost less than ADD 5 without failing more hidden tests
-status: build
+status: done
 milestone: add-5-loop
 kind: explore
 risks: [false-assurance]
@@ -21,5 +21,10 @@ goal: measure the optimization; do not assume it
 n is small and the baseline ran hours earlier, so this is directional.
 
 ## FINDINGS
+- Q1 no: tool calls +11%, wall time -13%, tokens -1%.
+- Q2 yes: 0 of 179 hidden tests and 0 of 35 probes failed.
+- Q3 every run used prove; some still split into two tasks. Detail: benchmark/results/2027-01-add5-pilot/OPTIMIZED.md
 
 ## EVIDENCE
+- `score.py` over 5 final workspaces: results-optimized.json
+verdict: RISK-ACCEPTED
