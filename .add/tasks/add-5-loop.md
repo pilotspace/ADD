@@ -1,7 +1,7 @@
 ---
 type: Task
 title: what loop should ADD 5 run, with secure SDLC and Lean 4 built in
-status: direction
+status: done
 kind: explore
 risks: [method-drift]
 scope: [.add/tasks/add-5-loop.md]
@@ -26,4 +26,4 @@ Proposal: https://claude.ai/artifact/LH2g9DnUsBbLQSyn2JDLVQ
 - Q3 Ideas only. #236 and #238 conflict in SKILL.md in a trial merge. Open for the owner: the loop itself, and whether the seal becomes a script (changes the no-engine invariant).
 
 ## EVIDENCE
-not verified: awaiting the owner's answer. The questions were not sealed before the findings, so no freeze commit exists.
+verdict: RISK-ACCEPTED — the owner approved the proposal on 2027-01-01 ("Yes"). The questions were not sealed before the findings, so no freeze commit exists.
