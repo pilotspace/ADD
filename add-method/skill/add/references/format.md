@@ -83,10 +83,11 @@ observes: R:EXPIRED → auth_refused_total{reason="expired"} · alert if 0 for 2
 - refreeze: keeps — C2 aimed at the wrong clock; now uses the injected clock
 
 ## EVIDENCE
-freeze: 3f2a91c · head: 8be0d44
-seal: git diff 3f2a91c 8be0d44 -- .add/tasks/session-expiry.md tests/auth/test_session_expiry.py → empty
-check: `pytest tests/auth/test_session_expiry.py` → exit 0 · 2 passed
-regression: `pytest` → exit 0 · 318 passed
+proved: 8be0d44 · 2026-03-02T10:14:00Z        # written by `seal.sh prove`; do not retype it
+  seal: intact session-expiry (freeze 3f2a91c, last seal point 3f2a91c)
+  `pytest tests/auth/test_session_expiry.py` → exit 0 · 2 passed
+  `pytest` → exit 0 · 318 passed
+  gates: none declared
 consumers: S1 unchanged → none
 residue: security — refusal leaks no session id; concurrency — n/a; architecture — clock port only
 probes: `pytest .add/tasks/session-expiry.probes/` → 3 passed (now±1ms; reset during a live request)

@@ -35,8 +35,8 @@ Every turn re-reads the whole context: cost grows with turns, not words. Keep ev
 - **Direct and Seal = three turns.** (1) One command reads what the task touches and finds how the tests run, installing what
   is missing in that same command. (2) The task file, its tests, and stubs that raise `NotImplementedError` (the first run
   fails on behavior, not imports), all as parallel writes in one message. (3) One command seals: `$S freeze` commits `freeze(<slug>)`.
-- **Build:** several files per turn; checks once per batch, not per file. **Prove = two turns:** one command runs `$S check`,
-  `check:`, `regression:`, the gates and consumers' tests; then `## EVIDENCE` and `$S verify` in one more.
+- **Build:** several files per turn; checks once per batch, not per file. **Prove = two turns:** one command, `$S prove <slug> '<check>'
+  '<regression>' '<consumer tests>'` checks the seal, runs them and the gates and records it all; then your lines and `$S verify`.
 - **Subagents:** at most one per beat, in the foreground — never pause the session to wait for one.
 
 ## The loop
@@ -50,6 +50,7 @@ Every turn re-reads the whole context: cost grows with turns, not words. Keep ev
 
 The tier sets how much evidence later beats ask for: **T0** is Quick · **T1** is a task · **T2** is a task touching security,
 authorization, privacy, money, data loss or migration.
+One request is one task unless its parts ship apart: each task pays its own freeze, reader and verify.
 **Floor:** anything touching security · data · architecture, or that changes the shape of a surface other code consumes
 (signature, return, status, format), is at least a Task — never Quick. A fix that restores intended behavior without changing
 its shape is not. When in doubt, size up.
@@ -133,7 +134,7 @@ Write code until every check passes, never crossing these four lines:
 Contract wrong (a rule, a mis-aimed check, scope must grow, a new risk)? Edit the task file and checks, note why under `##
 LOG`, then `$S refreeze <slug> '<check cmd>' 'keeps|weakens — <why>' <changed checks>`: `keeps` only when the new contract
 refuses every build the old one refused; unsure is `weakens`. Dropping a check or an assertion needs `--approved-by <the human
-who agreed>`. Other tests are yours to change.
+who agreed>`; `audit` refuses a proxy or yourself. Other tests are yours to change.
 
 ### 5 · Prove — trust evidence, not the diff
 1. **Seal intact:** `$S check <slug>` exits 0 and lists every refreeze; name each in EVIDENCE. No script to run (explore, a
@@ -148,10 +149,10 @@ who agreed>`. Other tests are yours to change.
    **concurrency** · **architecture** · each `risks:` lens (`references/evidence.md`).
 5. **Refute** — Security work and all **T2**: the counter-lens (a fresh subagent) reads the task file before the diff and
    breaks your green with 1–3 executable probes from the frozen rules (new values · two rules composed · a boundary a rule
-   implies); record each output. A break: back to Build, or one refreeze for all of them. Others: `probes: none — <why>`, or yours.
-6. **Verdict** — exactly one, in `## EVIDENCE` with freeze sha, head sha, commands, exit codes, counts, gates, consumers,
-   residue, probes, `trust:` (what this green does not show: sampled, assumed, not covered; never `none`) and `lens:` (who
-   looked, what they caught; or `none — why`). HARD-STOP outranks RISK-ACCEPTED, which outranks PASS:
+   implies); record each output. A frozen rule broken: fix the code and add the probe as an ordinary test, no refreeze. A missing rule: one refreeze for all. Others: `probes: none — <why>`, or yours.
+6. **Verdict** — exactly one. `prove` wrote the shas, commands and gates; retype none of it. Add `consumers:`, `residue:`,
+   `probes:`, `trust:` (what this green does not show; never `none`), `lens:` (who looked, what they caught; or `none —
+   why`) and `verdict:`, one line each (≤200 characters). HARD-STOP outranks RISK-ACCEPTED, which outranks PASS:
    - `PASS` — seal intact, fresh green, gates and consumers green, residue clean. PASS means every declared check held on this
      exact commit — not that the code is right in production.
    - `RISK-ACCEPTED` — a known non-security risk, with reason and owner.

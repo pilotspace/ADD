@@ -9,6 +9,9 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 Not yet compared with 4.1 on cost or on bugs caught.
 
 ### Changed
+- `seal.sh prove` runs the seal check, your commands and the gates in one call and writes EVIDENCE;
+  the skill asks for one-line judgements, one task per request and fewer refreezes.
+- `seal.sh audit` fails a loosened seal that no person approved.
 - `seal.sh`: a directory named as a check file seals every file in it, added ones included.
 - `seal.sh audit` accepts a person's review for a high-risk task (`second reader (human: <name>)`),
   for agents that cannot start a subagent; `verify` reads `- verdict:`; `SEAL_TRAILERS` adds harness

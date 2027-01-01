@@ -4,6 +4,7 @@
 #   sh seal.sh freeze   <slug> '<check cmd>' <check files...> [-- <stub files...>]
 #   sh seal.sh refreeze <slug> '<check cmd>' '<why>' <check files...> [--approved-by <name>]
 #   sh seal.sh check    <slug>
+#   sh seal.sh prove    <slug> '<cmd>'...              # seal check + cmds + PROJECT.md gates, recorded in EVIDENCE
 #   sh seal.sh verify   <slug> PASS|RISK-ACCEPTED|HARD-STOP
 #   sh seal.sh audit    [<base ref>]           # CI: every task this branch touched since <base>
 #
@@ -130,6 +131,13 @@ human_reader() {  # one line, "second reader (human: <name>): <finding>"; a plac
   grep -iE '^(- )?(second reader|refuter) \(human: *[^)< ][^)<]*\): *[^ <]' "$1" |
     grep -viE '\(human: *(the )?(name|your name|tbd|n/?a|-+|user|the user|human|me|owner|reviewer|bot|nobody|subagent|gpt|sonnet|opus|claude|claudecode|claude code|ai|assistant) *[0-9.]*\)' |
     grep -qviE '\(human:([^)]*[^a-z])?(proxy|agent|self|none)([^a-z][^)]*)?\)'
+}
+person() { echo "second reader (human: $1): x" | human_reader -; }   # is this approver a named person?
+gates() {  # the gates: list in PROJECT.md, one command a line
+  awk 'NR>1 && /^---$/{exit} /^gates:/{on=1;next} on && /^[ \t]*- /{sub(/^[ \t]*- */,""); if ($0 ~ /^".*"$/ || $0 ~ /^\047.*\047$/) $0=substr($0,2,length($0)-2); print; next} on{exit}' .add/PROJECT.md 2>/dev/null
+}
+unprove() {  # drop the recorded proof: the "proved:" line and its indented lines
+  awk '/^proved: /{skip=1;next} skip && /^  /{next} {skip=0; print}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
 }
 seal_list() { git show "$1:.add/tasks/$2.seal" 2>/dev/null; }   # the sealed paths as signed at a commit
 verify_commit() {  # $1 slug
@@ -270,6 +278,27 @@ check)
   done
   [ $bad = 0 ] && echo "seal intact: $slug (freeze $(git rev-parse --short "$F"), last seal point $(git rev-parse --short "$L"))"
   exit $((bad * 3)) ;;
+prove)
+  [ $# -ge 2 ] || die 1 "usage: prove <slug> '<check cmd>' ['<cmd>'...]"
+  slug=$1; shift; t=$(task "$slug")
+  grep -q '^## EVIDENCE' "$t" 2>/dev/null || die 1 "$t has no ## EVIDENCE section"
+  unprove "$t"   # a run that fails must not leave an older pass looking current
+  [ -z "$(git status --porcelain -uall -- . ':!.add' ':(exclude,glob)**/__pycache__/**' ':(exclude,glob)**/.pytest_cache/**')" ] || die 2 "refused: commit first; a proof is about a commit"
+  sealed=$(sh "$0" check "$slug") || { echo "$sealed"; die 3 "the seal is broken"; }
+  block=$(mktemp); gl=$(mktemp); gates >"$gl"
+  echo "proved: $(git rev-parse --short HEAD) · $(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$block"
+  echo "$sealed" | sed 's/^ *//; s/^seal intact:/seal: intact/; s/^/  /' >>"$block"
+  run() {  # $1 label $2 command
+    o=$(sh -c "$2" </dev/null 2>&1); rc=$?
+    last=$(printf '%s\n' "$o" | grep -v '^[[:space:]]*$' | tail -1 | cut -c1-160)
+    printf '  %s`%s` → exit %s · %s\n' "$1" "$2" "$rc" "$last" >>"$block"
+    [ $rc = 0 ] || { printf '%s\n' "$o" | tail -30; rm -f "$block" "$gl"; die 2 "refused: $1$2 exited $rc"; }
+  }
+  for c in "$@"; do run "" "$c"; done
+  while IFS= read -r g; do [ -z "$g" ] || run "gate " "$g"; done <"$gl"
+  [ -s "$gl" ] || echo "  gates: none declared" >>"$block"
+  awk -v bf="$block" 'function put(){while((getline l < bf)>0) print l} /^## /{if(on){put(); on=0}} {print} /^## EVIDENCE/{on=1} END{if(on) put()}' "$t" >"$t.tmp" && mv "$t.tmp" "$t"
+  cat "$block"; rm -f "$block" "$gl" ;;
 verify)
   [ $# -eq 2 ] || die 1 "usage: verify <slug> PASS|RISK-ACCEPTED|HARD-STOP"
   slug=$1 v=$2; t=$(task "$slug")
@@ -315,6 +344,14 @@ audit)
     fi
     out=$(SEAL_BASE=$base sh "$0" check "$s" 2>&1) || p "seal: $(echo "$out" | grep -E 'CHANGED|MISSING|FORGED|LOOSENED|no ' | tr '\n' ';')"
     [ "$verdict" = HARD-STOP ] && p "verdict HARD-STOP is open"
+    if ! human_reader "$t"; then
+      for c in $(POINTS "$s" | tail -n +2); do
+        body=$(git log -1 --format=%B "$c")
+        echo "$body" | grep -q '^Loosened:' || continue
+        person "$(echo "$body" | sed -n 's/^Approved-by: *//p' | head -1)" ||
+          p "a refreeze loosened the seal and no person approved it; a person reviews and logs 'second reader (human: <name>): <what they found>'"
+      done
+    fi
     if [ "$st" = done ]; then
       case $verdict in PASS|RISK-ACCEPTED) ;; *) p "done without a PASS or RISK-ACCEPTED verdict";; esac
       if [ -z "$base" ] || ! git show "$base:$t" 2>/dev/null | grep -qE '^status: *done'; then
