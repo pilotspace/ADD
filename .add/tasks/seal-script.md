@@ -47,8 +47,10 @@ regression: cd add-method && python3 -m pytest -q
 - C8 covers: R:HIDDEN · acceptance · tests/test_seal_script.py (checks_gutted, later_seal, deleting, sealed_check_alone) · falsifier: auditing only changed task files
 - C9 covers: R:UNPROVEN · acceptance · tests/test_seal_script.py::test_a_hard_stop_fails_the_audit, ::test_done_without_a_verify_commit_fails_the_audit · falsifier: an audit that reads status only
 - C10 covers: R:NOTRUN · acceptance · tests/test_seal_script.py::test_a_command_that_ran_no_check_is_not_red · falsifier: any non-zero exit is red
+- C11 covers: R:HIDDEN, R:SILENT, R:FORGED, R:UNPROVEN · acceptance · tests/test_seal_script.py (the refuter block) · falsifier: the first build
 
 ## LOG
+- refreeze: keeps — the refuter broke R:UNPROVEN, R:SILENT and R:FORGED and failed two kinds of legitimate work; nine checks added. A new task with no .seal now fails the audit. This refreeze also puts the hand-sealed task under the script.
 - second reader (fresh subagent, security and DevOps lens): 8 findings on PR #236's script, reproduced in temp repos; taken as R:FORGED, R:HIDDEN, R:UNPROVEN, R:NOTRUN, block-list risks, the CI fallback test and A3, A4. Left: CODEOWNERS (needs the owner's branch rules).
 
 ## EVIDENCE

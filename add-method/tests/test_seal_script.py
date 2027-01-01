@@ -426,3 +426,98 @@ def test_a_block_list_of_risks_is_read(repo):
 def test_a_command_that_ran_no_check_is_not_red(repo, cmd):
     r = sh(repo, "freeze", "one", cmd, "check_c.py", "--", "calc.py", ok=False)
     assert r.returncode == 2 and "did not run" in r.stderr
+
+
+# ── from the refuter: each of these broke a sealed rule on the first build ──
+
+
+def _branch(repo):
+    base = git(repo, "rev-parse", "HEAD").strip()
+    git(repo, "switch", "-qc", "f")
+    return base
+
+
+def test_a_new_task_that_skipped_the_seal_fails_the_audit(repo):
+    base = _branch(repo)
+    t = TASK.replace("status: direction", "status: done").replace("## EVIDENCE\n", "## EVIDENCE\nverdict: PASS\n")
+    write(repo, ".add/tasks/one.md", t)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "feat")
+    assert sh(repo, "audit", base, ok=False).returncode == 1
+
+
+def test_an_explore_task_needs_no_seal_file(repo):
+    base = _branch(repo)
+    t = TASK.replace("kind: feature", "kind: explore").replace("status: direction", "status: done")
+    write(repo, ".add/tasks/one.md", t.replace("## EVIDENCE\n", "## EVIDENCE\nverdict: PASS\n"))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "explore")
+    sh(repo, "audit", base)
+
+
+def test_a_hard_stop_written_as_a_bullet_still_fails(repo):
+    write(repo, ".add/tasks/old.md", TASK.replace("## EVIDENCE\n", "## EVIDENCE\n- verdict: HARD-STOP\n"))
+    r = sh(repo, "audit", ok=False)
+    assert r.returncode == 1 and "HARD-STOP" in r.stdout
+
+
+def test_a_gutted_check_with_a_non_ascii_name_is_audited(repo):
+    write(repo, "check_é.py", (repo / "check_c.py").read_text())
+    sh(repo, "freeze", "one", "python3 check_é.py", "check_é.py", "--", "calc.py")
+    base = _branch(repo)
+    write(repo, "check_é.py", WEAK)
+    git(repo, "commit", "-qam", "build(x): tidy")
+    assert sh(repo, "audit", base, ok=False).returncode == 1
+
+
+def test_a_moved_seal_tag_is_forged(repo):
+    frozen(repo)
+    write(repo, "check_c.py", WEAK)
+    git(repo, "commit", "-qam", "build(one): tidy")
+    git(repo, "tag", "-f", "add/one/freeze")
+    assert sh(repo, "check", "one", ok=False).returncode == 3
+
+
+def test_a_check_the_base_branch_changed_and_merged_in_is_not_a_violation(repo):
+    write(repo, "shared.py", "assert True\n")
+    git(repo, "add", "shared.py")
+    git(repo, "commit", "-qm", "shared")
+    git(repo, "switch", "-qc", "f")
+    sh(repo, "freeze", "one", CHECK, "check_c.py", "shared.py", "--", "calc.py")
+    write(repo, "calc.py", GOOD)
+    git(repo, "commit", "-qam", "build(one): code")
+    t = (repo / ".add/tasks/one.md").read_text().replace("## EVIDENCE\n", "## EVIDENCE\nverdict: PASS\n")
+    write(repo, ".add/tasks/one.md", t)
+    sh(repo, "verify", "one", "PASS")
+    git(repo, "switch", "-q", "main")
+    write(repo, "shared.py", "assert True\nassert 1\n")
+    git(repo, "commit", "-qam", "feat: other")
+    git(repo, "switch", "-q", "f")
+    git(repo, "merge", "-q", "--no-edit", "main")
+    sh(repo, "audit", "main")
+
+
+def test_a_commented_out_assertion_is_a_loosening(repo):
+    write(repo, "check_c.py", "from calc import f\nassert f() == 1\nassert f() > 0\n")
+    frozen(repo)
+    write(repo, "check_c.py", "from calc import f\nassert f() == 1\n# assert f() > 0\n")
+    r = sh(repo, "refreeze", "one", CHECK, "tidy", "check_c.py", ok=False)
+    assert r.returncode == 2 and "approved-by" in r.stderr
+
+
+def test_a_contract_only_change_can_be_refrozen(repo):
+    frozen(repo)
+    write(repo, ".add/tasks/one.md", (repo / ".add/tasks/one.md").read_text().replace(
+        "## EVIDENCE", "deps: libfoo\n## EVIDENCE"))
+    sh(repo, "refreeze", "one", CHECK, "weakens — new dependency")
+    sh(repo, "check", "one")
+
+
+def test_refreeze_seals_a_task_first_sealed_by_hand(repo):
+    base = _branch(repo)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "freeze(one): by hand")
+    sh(repo, "refreeze", "one", CHECK, "keeps — now under the script", "check_c.py")
+    assert ".add/tasks/one.md" in (repo / ".add/tasks/one.seal").read_text()
+    sh(repo, "check", "one")
+    sh(repo, "audit", base)
