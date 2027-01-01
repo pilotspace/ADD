@@ -1,7 +1,7 @@
 ---
 type: Task
 title: probe outside input, even when no second reader can run
-status: build
+status: done
 milestone: add-5-loop
 risks: [false-assurance]
 scope: [.add/tasks/input-probes.md, add-method/skill/add/SKILL.md, add-method/src/add_method/_bundled/skill/add/SKILL.md, .claude/skills/add/SKILL.md, add-method/tests/test_input_probes.py, add-method/CHANGELOG.md]
@@ -34,3 +34,11 @@ probes: none — a text change; its effect was measured on an unseen booking tas
 trust: no clear accuracy gain measured (unseen: 0 medium, 7 low with; 1 medium, 8 low without; 3 builds each)
 lens: a blind subagent reviewed all six unseen builds
 verdict: RISK-ACCEPTED
+<!-- proof -->
+proved: 93414527 · 2027-01-01T15:02:05Z
+  seal: intact input-probes (freeze 915c23e3, last seal point 915c23e3)
+  `cd add-method && python3 -m pytest -q tests/test_input_probes.py` → exit 0 · 1 passed in 0.02s
+  `cd add-method && python3 -m pytest -q` → exit 0 · 407 passed, 2 skipped in 364.82s (0:06:04)
+  `python3 -m pytest -q benchmark/tests` → exit 0 · 563 passed, 17 skipped in 282.04s (0:04:42)
+  gates: none declared
+<!-- /proof -->
