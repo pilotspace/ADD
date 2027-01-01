@@ -1,7 +1,7 @@
 ---
 type: Task
 title: does ADD 5 ship fewer security and sequence bugs than 4.1, at no more than 30% extra cost
-status: build
+status: done
 milestone: add-5-loop
 kind: explore
 risks: [false-assurance]
@@ -24,5 +24,12 @@ the milestone bar (fewer failures) needs strictly fewer. n is too small for a si
 Hidden probes sha256: 7176c9041f363a9a2d7100b87d263f1974b0d4e746860d79bf38ec41b1367575
 
 ## FINDINGS
+- Q1 bugs: ADD 5 failed 2 hidden tests (list shape, unstated in the task), 4.1.1 none; neither failed a probe. No bug-catching gain measured.
+- Q2 cost: tokens 1.18x, tool calls 1.44x, wall time 1.45x.
+- Q3 adherence: all runs froze and verified; ADD 5 used seal.sh; ws4 has no trust: line or threats; no run could start a subagent.
+- Rule fixed at freeze: not met. Detail: benchmark/results/2027-01-add5-pilot/README.md
 
 ## EVIDENCE
+- `python3 tools/score.py` over 10 final workspaces; results in benchmark/results/2027-01-add5-pilot/results.json
+- probe file changed after the first scoring (harness reset, one over-strict assert): v1 sha 7176c904, final b1daf1b4
+- verdict: RISK-ACCEPTED

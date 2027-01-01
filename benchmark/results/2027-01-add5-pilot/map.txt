@@ -1,0 +1,10 @@
+ws1 5 amb
+ws2 41 amb
+ws3 41 wm
+ws4 5 wm
+ws5 41 amb
+ws6 5 amb
+ws7 5 wm
+ws8 41 wm
+ws9 5 amb
+ws10 41 amb

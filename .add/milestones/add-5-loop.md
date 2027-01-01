@@ -14,7 +14,7 @@ Out: releasing 5.0 · rewriting the book · merging PR #236 or #238
 ## EXIT
 - [x] the seal is a tested script that CI re-runs — evidence: seal-script
 - [x] the skill teaches the six beats — evidence: add-5-loop-skill
-- [ ] on seeded security and sequence bugs, ADD 5 ships fewer than 4.1 at no more than 30% extra cost — evidence: not run
+- [ ] on seeded security and sequence bugs, ADD 5 ships fewer than 4.1 at no more than 30% extra cost — evidence: pilot of 2027-01-01 did not meet it (.add/tasks/measure-add5.md)
 
 ## TASKS
 - seal-script — the seal is a script
