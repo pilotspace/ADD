@@ -3,7 +3,7 @@ type: Project
 title: AIDD-Book
 goal: ship ADD as one markdown skill any agent can follow — direction before build, evidence over inspection, a durable bundle — installable as @pilotspace/add / pilotspace-add, with no engine and no lost context across sessions
 invariants:
-  - the method is skill/add/SKILL.md plus references/{format,explore,evidence,personas}.md — no engine code ships (add-method/tests/test_skill_only.py)
+  - the method is skill/add/SKILL.md plus references/{format,explore,evidence,personas}.md and one POSIX seal script, scripts/seal.sh (git only, no state beyond a task's own files and tags) — no engine code ships (add-method/tests/test_skill_only.py)
   - the three shipped skill trees are byte-identical (skill/add, src/add_method/_bundled/skill/add, .claude/skills/add)
   - the npm and pip installers produce the same install
   - every version declaration agrees (add-method/tests/test_version_parity.py)

@@ -8,6 +8,7 @@ You write every file — keep each one short and true. Nothing here is compiled 
   PROJECT.md             goal · invariants · test_cmd — read first, every session
   specs/<lens>.md        domain · system · experience · quality · method
   milestones/<slug>.md
+  specs/security.md      standing threats: Direct reads it, findings add to it
   tasks/<slug>.md
   personas/<name>.md     optional expert lenses
 ```
@@ -24,6 +25,9 @@ goal: <one line — what this project is for>
 invariants:                  # bind every change, Quick included; [] when none yet
   - <a property no change may break>
 test_cmd: <the full suite command>
+gates:                       # security commands Prove runs; [] when the project has none yet
+  - <secret scan · static analysis · dependency audit>
+floor_paths: []              # paths whose change is always a floor task
 stage: prototype | mvp | production
 ---
 ## CARD
@@ -66,15 +70,17 @@ why: support saw week-old sessions still acting after password resets
 strategy: compare against a clock port, not the wall clock
 check: pytest tests/auth/test_session_expiry.py
 regression: pytest
+deps: none
 observes: R:EXPIRED → auth_refused_total{reason="expired"} · alert if 0 for 24h after rollout
 
 ## CHECKS
 - C1 covers: M1 · acceptance · tests/auth/test_session_expiry.py::test_live_session_accepted · falsifier: every session refused
 - C2 covers: R:EXPIRED, A1 · acceptance · tests/auth/test_session_expiry.py::test_expired_at_boundary_refused · falsifier: `expires_at < now`
 - C3 covers: R:REVOKED · acceptance · tests/auth/test_session_expiry.py::test_pre_reset_session_refused · falsifier: checks expiry only
+- C4 covers: R:EXPIRED · proof · Proofs.expiry_refused : Contract.ExpiryRefused Impl.check · falsifier: a check that refuses every session
 
 ## LOG
-- refreeze: C2 aimed at the wrong clock; now uses the injected clock
+- refreeze: keeps — C2 aimed at the wrong clock; now uses the injected clock
 
 ## EVIDENCE
 freeze: 3f2a91c · head: 8be0d44
@@ -84,6 +90,7 @@ regression: `pytest` → exit 0 · 318 passed
 consumers: S1 unchanged → none
 residue: security — refusal leaks no session id; concurrency — n/a; architecture — clock port only
 probes: `pytest .add/tasks/session-expiry.probes/` → 3 passed (now±1ms; reset during a live request)
+trust: one server clock assumed; two requests at the same instant not covered; no gates: in PROJECT.md
 lens: build=feature-builder · refute=security-reviewer (counter) · found: 0 confirmed, 0 rejected
 verdict: PASS
 ```
@@ -92,6 +99,8 @@ verdict: PASS
   a HARD-STOP leaves it at `build`. `dropped` carries `dropped: <reason>` in the CARD.
 - `## EDGES` is optional: `E<n> Given <state> · When <action> · Then <result>` — readable examples.
   A written edge needs a check that covers it.
+- A `· proof ·` check (C4 above) names the proof and its sealed statement applied to the implementation;
+  its statement, vocabulary and audit files are check files for the seal — see evidence.md §3, Proof checks.
 - `## LOG` changes only in a `refreeze(<slug>)` commit. `## EVIDENCE` is written once, at verify.
 - An explore task (`kind: explore`) carries `## QUESTIONS`, `## BUDGET` and `## FINDINGS` instead of
   RULES/CHECKS — see `explore.md`.
@@ -141,7 +150,8 @@ lens: domain | system | experience | quality | method
 
 Lenses: **domain** — the business language and rules · **system** — architecture and interfaces ·
 **experience** — users and their journeys · **quality** — tests, reliability, performance ·
-**method** — how this team works. A delta is `open`, then `folded` into a decision or `rejected`.
+**method** — how this team works ·
+**security** — standing threats, each written as a reject rule a later task can copy. A delta is `open`, then `folded` into a decision or `rejected`.
 An escaped defect's delta names why the checks missed it and the check that now prevents it.
 
 ## Persona

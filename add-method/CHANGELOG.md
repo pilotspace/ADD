@@ -6,6 +6,20 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+Not yet compared with 4.1 on cost or on bugs caught.
+
+### Changed
+- **The loop is Frame → Direct → Seal → Build → Prove → Ship.** Frame picks a tier (T0, T1, T2). On T2,
+  threats are written as reject rules, so each needs a check. Escapes and security findings feed the next task.
+- **The seal is a script, `scripts/seal.sh`** (POSIX sh and git). It refuses a green or unrunnable check, a
+  floor task without a second reader, and an unapproved loosening. `audit <base>` re-checks a branch in CI.
+  Adapted from pull request 236, without its human accept step.
+
+### Added
+- `gates:` in PROJECT.md for your secret scan, static analysis and dependency audit; `deps:` in PLAN;
+  `trust:` in EVIDENCE; `keeps` or `weakens` on a refreeze.
+- A `model` check for rules that span operations, and proof checks with Lean 4 gates.
+
 ## [4.1.1] — 2027-01-01
 
 Update an existing install by running the installer again.

@@ -134,7 +134,7 @@ def test_agrees_with_the_model_on_random_histories(tmp_path):
 
 def test_broken_seal_is_a_hard_stop():
     flat = " ".join((PKG / "skill" / "add" / "SKILL.md").read_text(encoding="utf-8").split())
-    step1 = flat.split("### 3 · Verify", 1)[1].split("1. **", 1)[1].split("2. **", 1)[0]
+    step1 = flat.split("### 5 · Prove", 1)[1].split("1. **", 1)[1].split("2. **", 1)[0]
     assert "No freeze" in step1 and "HARD-STOP" in step1, step1
 
 
