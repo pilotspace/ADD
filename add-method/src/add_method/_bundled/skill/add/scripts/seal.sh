@@ -40,16 +40,45 @@ norm_task() {
 }
 
 # Rough assertion count of check files at a commit: assert / expect( / should / .to… / t.Error.
-asserts() {  # $1 commit, rest: paths
-  c=$1; shift; n=0
-  [ $# -gt 0 ] || { echo 0; return; }
-  for p in $(git ls-tree -r --name-only "$c" -- "$@"); do   # a sealed directory counts file by file
-    case $p in .add/*) continue;; esac
-    k=$(git show "$c:$p" 2>/dev/null | grep -vE '^[[:space:]]*(#|//)' | grep -cE 'assert|expect\(|should|\.to[A-Z(]|t\.(Error|Fatal)|require\.' )
-    n=$((n + ${k:-0}))
-  done
-  echo "$n"
+tree() { git -c core.quotepath=off ls-tree -r --name-only "$@"; }
+count_in() {  # $1 commit $2 path
+  git show "$1:$2" 2>/dev/null | grep -vE '^[[:space:]]*(#|//)' | grep -cE 'assert|expect\(|should|\.to[A-Z(]|t\.(Error|Fatal)|require\.'
 }
+asserts() {  # $1 commit, rest: paths
+  c=$1; shift; [ $# -gt 0 ] || { echo 0; return; }
+  tree "$c" -- "$@" | { n=0
+    while IFS= read -r f; do
+      case $f in .add/tasks/*) continue;; esac
+      n=$((n + $(count_in "$c" "$f")))
+    done
+    echo "$n"; }
+}
+dir_loosening() {  # $1 old $2 new $3 slug → each file of a sealed directory that went away or lost assertions
+  seal_list "$1" "$3" | while IFS= read -r d; do
+    [ "$(git cat-file -t "$1:$d" 2>/dev/null)" = tree ] || continue
+    tree "$1" -- "$d" | while IFS= read -r f; do
+      if ! git cat-file -e "$2:$f" 2>/dev/null; then echo "removed $f"
+      elif [ "$(count_in "$2" "$f")" -lt "$(count_in "$1" "$f")" ]; then echo "fewer assertions in $f"
+      fi
+    done
+  done
+}
+# A sealed directory is compared file by file with its bytes on disk: ignore rules and index flags hide nothing.
+snapshot() {  # $1 commit $2 dir → "<blob> <path>" as committed
+  git -c core.quotepath=off ls-tree -r "$1" -- "$2" | awk -F'\t' '{split($1,m," "); print m[3] " " $2}' | LC_ALL=C sort
+}
+on_disk() {  # $1 dir → the same for the working tree; a symlink never matches
+  find "$1" \( -name .lake -o -name __pycache__ -o -name .pytest_cache \) -prune -o \( -type f -o -type l \) ! -name '*.pyc' -print |
+    while IFS= read -r f; do
+      if [ -L "$f" ]; then echo "symlink $f"; else echo "$(git hash-object -- "$f") $f"; fi
+    done | LC_ALL=C sort
+}
+dir_intact() {  # $1 sealed commit $2 verify commit or empty $3 dir
+  want=$(snapshot "$1" "$3")
+  if [ -n "$2" ]; then [ "$want" = "$(snapshot "$2" "$3")" ]; else
+    [ ! -L "$3" ] && [ -d "$3" ] && [ "$want" = "$(on_disk "$3")" ]; fi
+}
+
 check_ids() {  # $1 commit $2 task path → sorted check ids in ## CHECKS
   git show "$1:$2" 2>/dev/null | awk '/^## CHECKS/{on=1;next} /^## /{on=0} on && /^- C[0-9]+/{sub(/^- /,"");print $1}' | sort -u
 }
@@ -66,8 +95,15 @@ run_red() {  # $1 check cmd $2 out file $3 label → 0 when red for the right re
 commit() {  # $1 message
   if [ -n "${SEAL_TRAILERS:-}" ]; then git commit -qm "$1" -m "$SEAL_TRAILERS"; else git commit -qm "$1"; fi
 }
-plain_path() {  # $1 a file or directory to seal → its path without a trailing slash
-  q=${1%/}; case $q in .|.add|"") die 1 "seal files or a proof or test directory, not $1";; esac; echo "$q"
+plain_path() {  # $1 a file or directory to seal → relative to the repo root, one spelling
+  q=$1
+  case $q in /*) q=${q#"$(pwd -P)/"}; case $q in /*) q=${q#"$PWD/"};; esac;; esac
+  q=$(printf '%s' "$q" | sed -e 's#//*#/#g' -e ':a' -e 's#^\./##' -e 'ta' -e 's#/\./#/#g' -e 's#/$##')
+  case /$q/ in //*|*/../*|*/./*) die 1 "seal files or a proof or test directory inside the repo, not $1";; esac
+  case $q in .add) die 1 "seal files or a proof or test directory, not $1";; esac
+  [ -L "$q" ] && die 1 "$1 is a symlink: seal what it points to"
+  [ -d "$q" ] && [ -n "$(find "$q" -type l -print | head -1)" ] && die 1 "$1 holds a symlink: a sealed directory cannot"
+  echo "$q"
 }
 
 set_status() {  # $1 file $2 from-regex $3 to
@@ -90,9 +126,10 @@ is_floor() (  # $1 task file → 0 when a second reader is due: high risk, data,
   exit 1
 )
 has_reader() { grep -qiE 'second reader \(' "$1"; }
-human_reader() {  # a named person signed the review; a placeholder, the agent or its proxy is not one
-  grep -iE '(second reader|refuter?) *\(human: *[^)< ][^)<]*\)' "$1" |
-    grep -qviE '\(human:([^)]*[^a-z])?(proxy|agent|self|none|claude|ai|assistant)([^a-z][^)]*)?\)'
+human_reader() {  # one line, "second reader (human: <name>): <finding>"; a placeholder or a proxy is no one
+  grep -iE '^(- )?(second reader|refuter) \(human: *[^)< ][^)<]*\): *[^ <]' "$1" |
+    grep -viE '\(human: *(the )?(name|your name|tbd|n/?a|-+|user|the user|human|me|owner|reviewer|bot|nobody|subagent|gpt|sonnet|opus|claude|claudecode|claude code|ai|assistant) *[0-9.]*\)' |
+    grep -qviE '\(human:([^)]*[^a-z])?(proxy|agent|self|none)([^a-z][^)]*)?\)'
 }
 seal_list() { git show "$1:.add/tasks/$2.seal" 2>/dev/null; }   # the sealed paths as signed at a commit
 verify_commit() {  # $1 slug
@@ -151,12 +188,14 @@ refreeze)
   a0=$(asserts "$prev" $(cat "$seal")); a1=$(asserts "$tmpc" $(cat "$seal"))
   loose=""; [ -n "$gone" ] && loose="checks removed: $gone"
   [ "$a1" -lt "$a0" ] && loose="${loose:+$loose; }assertions $a0 → $a1"
+  lost=$(dir_loosening "$prev" "$tmpc" "$slug" | tr '\n' ' '); lost=${lost% }
+  [ -n "$lost" ] && loose="${loose:+$loose; }$lost"
   [ -n "$loose" ] && [ -z "$appr" ] && { git reset -q; die 2 "refused: this refreeze loosens the seal ($loose); it needs --approved-by <the human who agreed>"; }
   # Re-prove red: the changed checks against the code as it was at the freeze.
   wt=$(mktemp -d); git worktree add -q --detach "$wt" "$F" || die 1 "cannot create a worktree at the freeze"
   for f in $files "$t"; do
     mkdir -p "$wt/$(dirname "$f")"
-    if [ -d "$f" ]; then rm -rf "$wt/$f"; git ls-files -- "$f" | while read -r q; do mkdir -p "$wt/$(dirname "$q")"; cp "$q" "$wt/$q"; done
+    if [ -d "$f" ]; then rm -rf "$wt/$f"; git -c core.quotepath=off ls-files -- "$f" | while IFS= read -r q; do mkdir -p "$wt/$(dirname "$q")"; cp "$q" "$wt/$q" || exit 1; done || die 1 "cannot copy $f to the freeze worktree"
     else cp "$f" "$wt/$f"; fi
   done
   red="$PWD/.add/tasks/$slug.red"; ( cd "$wt" && run_red "$chk" "$red" "refreeze: $why (on the freeze's code)" ); r=$?
@@ -199,8 +238,8 @@ check)
       if [ -n "$at" ]; then now=$(git show "$at:$p" | norm_task); else now=$(norm_task <"$p"); fi
       [ "$(git show "$L:$p" 2>/dev/null | norm_task)" = "$now" ] && continue
     else
-      extra=""; [ -z "$at" ] && [ -d "$p" ] && extra=$(git ls-files --others --exclude-standard -- "$p")
-      [ -z "$extra" ] && git diff --quiet "$L" $at -- "$p" 2>/dev/null && continue
+      if [ "$(git cat-file -t "$L:$p" 2>/dev/null)" = tree ]; then dir_intact "$L" "$at" "$p" && continue
+      else git diff --quiet "$L" $at -- "$p" 2>/dev/null && continue; fi
     fi
     [ -n "$strict" ] && resealed "$slug" "$strict" "$p" && continue
     # The base branch changed it after the seal, and this branch holds exactly the base's copy.
@@ -222,6 +261,7 @@ check)
     gone="$gone$(comm -23 "$i0" "$i1")"; rm -f "$i0" "$i1"
     # shellcheck disable=SC2046
     [ "$(asserts "$c" $(seal_list "$prev" "$slug"))" -lt "$(asserts "$prev" $(seal_list "$prev" "$slug"))" ] && gone="$gone assertions"
+    gone="$gone$(dir_loosening "$prev" "$c" "$slug")"
     if echo "$body" | grep -q '^Loosened:' || [ -n "$gone" ]; then
       echo "$body" | grep -q '^Approved-by: .' || { echo "  LOOSENED WITHOUT APPROVAL"; bad=1; }
       echo "  $(echo "$body" | grep -E '^(Loosened|Approved-by):' | tr '\n' ' ')"
@@ -248,7 +288,7 @@ audit)
     for s in $(git -c core.quotepath=off ls-tree --name-only "$base" .add/tasks/ | sed -n 's#^\.add/tasks/\(.*\)\.seal$#\1#p'); do
       git show "$base:$(task "$s")" 2>/dev/null | grep -qE '^status: *done' && continue
       for q in $(seal_list "$base" "$s"); do   # a sealed directory is touched by any path under it
-        echo "$changed" | awk -v p="$q" '$0==p || index($0,p "/")==1{f=1} END{exit !f}' && { list="$list $s"; break; }
+        git diff --quiet "$base" HEAD -- "$q" || { list="$list $s"; break; }
       done
     done
   else

@@ -25,8 +25,9 @@ two more; tool calls and time are over 1.3x, tokens are under.
   bug-catching step, and it was not tested.
 - For the same reason `seal.sh audit` fails in all five ADD 5 workspaces. A team whose agent cannot
   start subagents would have a red CI job on every high-risk task.
-- Adherence: every run froze before finishing and recorded a verdict. ADD 5 runs used `seal.sh`; one of
-  them (ws4) wrote no `trust:` line and no threats.
+- Adherence: every run froze before finishing and recorded a verdict, and ADD 5 runs used `seal.sh`.
+  Correction (same day): an earlier version said ws4 wrote no `trust:` line. It did, as list items; it
+  wrote no `threat:` tag.
 - Changed after seeing results: the first probe file did not reset the app's data file between tests and
   demanded success where a 400 refusal is just as safe. `probes.v1.py.txt` is the frozen one. The data
   reset was fixed in `probes.py`, as was the owner probe. The client-chosen-id probe still reports a
