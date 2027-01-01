@@ -28,3 +28,9 @@ deps: none
 second reader (self): a pinned phrase proves the text is there, not that it helps. Whether it helps is measured separately on an unseen task.
 
 ## EVIDENCE
+consumers: none beyond the skill
+residue: the line is advice; nothing makes an agent run the probes
+probes: none — a text change; its effect was measured on an unseen booking task
+trust: no clear accuracy gain measured (unseen: 0 medium, 7 low with; 1 medium, 8 low without; 3 builds each)
+lens: a blind subagent reviewed all six unseen builds
+verdict: RISK-ACCEPTED

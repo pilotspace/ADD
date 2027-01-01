@@ -29,3 +29,21 @@ accepted as JSON, a recursion crash on deep nesting, an HTML error page.
 ## Files
 `setup.py`, `score.py` (paths are this run's), `map.txt`, `blind.txt`, `hidden.json`,
 `probe_ledger.py`, `probe_share.py`, `results.json`.
+
+## Check of the input-probe change on an unseen task
+After the comparison above, the Refute step gained one line: code that reads outside input is probed
+for a cut-short body, doubled or padded headers, `NaN`, deep nesting, huge values and off-contract
+errors, whoever probes. A booking service (`unseen/TASK.md`, written before the change) was built 3
+times without the line and 3 times with it, then reviewed blind.
+
+| | without | with |
+|---|---|---|
+| Medium defects | 1 | 0 |
+| Low defects | 8 | 7 |
+| Builds with a defect (of 3) | 3 | 3 |
+| Builder tokens | 318,221 | 332,742 (1.05x) |
+
+**No clear gain.** The medium defect and most of the difference come from one build. Builds with the
+line still shipped padded-header defects that the line names. None of the 18 builders could start a second reader;
+the separate blind reader found defects their own review had missed.
+The line stays, unproven.
