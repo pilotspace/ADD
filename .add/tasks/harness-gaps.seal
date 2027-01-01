@@ -1,0 +1,4 @@
+.add/tasks/harness-gaps.md
+.add/tasks/harness-gaps.red
+.add/tasks/harness-gaps.seal
+add-method/tests/test_seal_harness.py
