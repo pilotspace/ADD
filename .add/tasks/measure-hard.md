@@ -25,3 +25,11 @@ orchestrator (a builder here cannot start one).
 ## FINDINGS
 
 ## EVIDENCE
+
+### Change of method (after the "before review" scores, before any review)
+All 12 builds passed every hidden test (ledger 17/17, sharing 13/13), so Q1 is a tie on the sealed
+measure and "strictly fewer failures" cannot be met. Instead of one reviewer per build, one reviewer
+per task now attacks all 6 builds of that task, blind to which version built which, with the same
+probes against each. Reason: equal scrutiny for both versions. This measure was added after seeing
+the scores, so it is evidence for what to improve and does not pass or fail ADD 5. Q2 (hidden
+failures before and after review) is dropped: there is nothing left to reduce.
