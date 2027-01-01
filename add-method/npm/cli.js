@@ -27,7 +27,8 @@ const PROG = "npx @pilotspace/add";
 
 const GUIDE_BEGIN = "<!-- ADD:BEGIN — managed by the ADD installer; do not edit inside -->";
 const GUIDE_END = "<!-- ADD:END -->";
-const BEGIN_PREFIX = "<!-- ADD:BEGIN";   // also matches a 3.x block, so it is replaced, not duplicated
+// A whole block (3.x included): BEGIN, no marker in between, END, each at a line start.
+const BLOCK = /(?<![^\n])\ufeff?(<!-- ADD:BEGIN(?:(?!\n\ufeff?<!-- ADD:(?:BEGIN|END -->))[\s\S])*\n\ufeff?<!-- ADD:END -->)/g;
 const RETIRED_AGENTS = ["add-worker", "add-advisor", "add", "add-design", "add-build",
                         "add-verify", "add-persona"];
 // 3.x also wrote the block to .clinerules (the rest: defensive). Refreshed if a block is there; never created.
@@ -139,16 +140,20 @@ function pointerBlock() {
   ].join("\n");
 }
 
+function findBlock(text) {   // where the last whole block starts and ends
+  const m = [...text.matchAll(BLOCK)].pop();
+  return m ? [m.index + m[0].length - m[1].length, m.index + m[0].length] : null;
+}
+
 // Rewrite only the managed block; text outside it is never touched. created|updated|unchanged.
 function writePointer(file) {
   const block = pointerBlock();
   if (!exists(file)) { fs.writeFileSync(file, block + "\n"); return "created"; }
   const cur = readText(file);
-  const end = cur.lastIndexOf(GUIDE_END);
-  const begin = end === -1 ? -1 : cur.lastIndexOf(BEGIN_PREFIX, end);
+  const found = findBlock(cur);
   let next;
-  if (begin !== -1) next = cur.slice(0, begin) + block + cur.slice(end + GUIDE_END.length);
-  else if (cur.trim() === "") next = block + "\n";
+  if (found) next = cur.slice(0, found[0]) + block + cur.slice(found[1]);
+  else if (/^[ \t\r\n]*$/.test(cur)) next = block + "\n";
   else next = cur.replace(/\n+$/, "") + "\n\n" + block + "\n";
   if (next === cur) return "unchanged";
   fs.writeFileSync(file + ".bak", cur);   // a rollback copy before any real change
@@ -158,10 +163,7 @@ function writePointer(file) {
 
 // A whole managed block (BEGIN ... END) is present. Unreadable or non-UTF-8 reads as no block.
 function hasBlock(file) {
-  let text;
-  try { if (!fs.statSync(file).isFile()) return false; text = readText(file); } catch (_e) { return false; }
-  const end = text.lastIndexOf(GUIDE_END);
-  return end !== -1 && text.lastIndexOf(BEGIN_PREFIX, end) !== -1;
+  try { return fs.statSync(file).isFile() && findBlock(readText(file)) !== null; } catch (_e) { return false; }
 }
 
 // Gemini CLI reads GEMINI.md unless told otherwise; name AGENTS.md in its settings.
