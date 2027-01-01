@@ -1,7 +1,7 @@
 ---
 type: Task
 title: the seal is a tested script, run again in CI from the base branch
-status: build
+status: done
 milestone: add-5-loop
 kind: feature
 risks: [false-green, compatibility]
@@ -54,3 +54,13 @@ regression: cd add-method && python3 -m pytest -q
 - second reader (fresh subagent, security and DevOps lens): 8 findings on PR #236's script, reproduced in temp repos; taken as R:FORGED, R:HIDDEN, R:UNPROVEN, R:NOTRUN, block-list risks, the CI fallback test and A3, A4. Left: CODEOWNERS (needs the owner's branch rules).
 
 ## EVIDENCE
+freeze: 9b4b8731 · refreeze: 8b31725a · head: 4db7b7b7
+seal: sh add-method/skill/add/scripts/seal.sh check seal-script → intact, 1 refreeze (keeps)
+check + regression: `cd add-method && python3 -m pytest -q` → exit 0 · 331 passed, 2 skipped; `pytest -q ../benchmark/tests` → exit 0 · 557 passed, 16 skipped
+consumers: both installers copy the skill tree whole; npm pack and a built wheel list scripts/seal.sh; candidate_artifact_smoke.py requires it
+gates: this repo's PROJECT.md names none, so no secret scan, static analysis or dependency audit ran here (CodeQL runs on the pull request)
+residue: security — the script runs the caller's check command with sh -c, as the prose did; git arguments come from the task slug. A file name with a space cannot be frozen. refreeze runs in a fresh worktree, so checks that need untracked installs read as import errors
+probes: fresh subagent, 8 findings reproduced in temp repos, each taken as a check or a skill line; 6 further probes found nothing
+trust: the CI job has not run on GitHub at this commit; BSD sed and awk untested; the script stops shortcuts, not a hostile author, who can edit ci.yml, write a red log by hand or remove an assertion inside a line; left open: checks needing untracked installs, "SyntaxError" in a failing test's output reads as an import error
+lens: build=self · second reader (fresh subagent): 8 found · refuter (fresh subagent): 8 found, fixed
+verdict: RISK-ACCEPTED — every check holds on this commit. The first pull request audits itself with its own copy of the script, since the base branch has none. Owner: the repository owner.
