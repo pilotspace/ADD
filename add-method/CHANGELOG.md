@@ -9,6 +9,7 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 Not yet compared with 4.1 on cost or on bugs caught.
 
 ### Changed
+- The Refute step probes code that reads outside input at its boundary, whether or not a second reader ran.
 - `seal.sh prove` runs the seal check, your commands and the gates in one call and writes EVIDENCE;
   the skill asks for one-line judgements, one task per request and fewer refreezes.
 - `seal.sh audit` fails a loosened seal that no person approved.

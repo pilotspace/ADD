@@ -150,6 +150,7 @@ who agreed>`; `audit` refuses a proxy or yourself. Other tests are yours to chan
 5. **Refute** — Security work and all **T2**: the counter-lens (a fresh subagent) reads the task file before the diff and
    breaks your green with 1–3 executable probes from the frozen rules (new values · two rules composed · a boundary a rule
    implies); record each output. A frozen rule broken: fix the code and add the probe as an ordinary test, no refreeze. A missing rule: one refreeze for all. Others: `probes: none — <why>`, or yours.
+   Code that reads outside input, whoever probes: body cut short · doubled or padded headers · `NaN`, deep nesting, huge values · an error shape off contract.
 6. **Verdict** — exactly one. `prove` wrote the shas, commands and gates; retype none of it. Add `consumers:`, `residue:`,
    `probes:`, `trust:` (what this green does not show; never `none`), `lens:` (who looked, what they caught; or `none —
    why`) and `verdict:`, one line each (≤200 characters). HARD-STOP outranks RISK-ACCEPTED, which outranks PASS:
