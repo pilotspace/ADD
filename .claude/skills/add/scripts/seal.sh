@@ -85,7 +85,7 @@ check_ids() {  # $1 commit $2 task path → sorted check ids in ## CHECKS
 }
 
 run_red() {  # $1 check cmd $2 out file $3 label → 0 when red for the right reason
-  { echo "### $3 · $(date -u +%Y-%m-%dT%H:%M:%SZ)"; sh -c "$1" 2>&1; echo "### exit $?"; } >>"$2"
+  { echo "### $3 · $(date -u +%Y-%m-%dT%H:%M:%SZ)"; printf 'cmd: %s\n' "$1"; sh -c "$1" 2>&1; echo "### exit $?"; } >>"$2"
   rc=$(tail -1 "$2" | awk '{print $3}')
   [ "$rc" = 0 ] && return 2
   case $rc in 4|5|126|127) return 4;; esac   # usage error · no tests collected · not executable · not found
@@ -129,15 +129,37 @@ is_floor() (  # $1 task file → 0 when a second reader is due: high risk, data,
 has_reader() { grep -qiE 'second reader \(' "$1"; }
 human_reader() {  # one line, "second reader (human: <name>): <finding>"; a placeholder or a proxy is no one
   grep -iE '^(- )?(second reader|refuter) \(human: *[^)< ][^)<]*\): *[^ <]' "$1" |
-    grep -viE '\(human: *(the )?(name|your name|tbd|n/?a|-+|user|the user|human|me|owner|reviewer|bot|nobody|subagent|gpt|sonnet|opus|claude|claudecode|claude code|ai|assistant) *[0-9.]*\)' |
+    grep -viE '\(human: *(the )?(name|your name|tbd|n/?a|-+|user|the user|human|me|owner|reviewer|bot|nobody|subagent|gpt|sonnet|opus|claude|claudecode|claude code|claude[- ](code[- ])?(sonnet|opus|haiku|fable)[-. 0-9]*|ai|assistant|model|the model|llm|orchestrator|coordinator|yes|auto|[^)]*delegate) *[0-9.]*\)' |
     grep -qviE '\(human:([^)]*[^a-z])?(proxy|agent|self|none)([^a-z][^)]*)?\)'
 }
-person() { echo "second reader (human: $1): x" | human_reader -; }   # is this approver a named person?
-gates() {  # the gates: list in PROJECT.md, one command a line
-  awk 'NR>1 && /^---$/{exit} /^gates:/{on=1;next} on && /^[ \t]*- /{sub(/^[ \t]*- */,""); if ($0 ~ /^".*"$/ || $0 ~ /^\047.*\047$/) $0=substr($0,2,length($0)-2); print; next} on{exit}' .add/PROJECT.md 2>/dev/null
+one_line() { case $1 in *"
+"*) die 1 "one line only: $2";; esac; }
+person() { printf 'second reader (human: %s): x\n' "$1" | human_reader -; }   # is this approver a named person?
+new_review() {  # $1 commit $2 task → a person's review line that was not there before that commit
+  old=$(mktemp); git show "$1~1:$2" 2>/dev/null >"$old"
+  now=$(mktemp); grep -vxF -f "$old" "$2" >"$now"; human_reader "$now"; r=$?; rm -f "$old" "$now"; return $r
 }
-unprove() {  # drop the recorded proof: the "proved:" line and its indented lines
-  awk '/^proved: /{skip=1;next} skip && /^  /{next} {skip=0; print}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
+sealed_cmd() {  # $1 red file → the check command of the last seal point
+  awk '/^### (freeze|refreeze)/{getline; if (sub(/^cmd: /,"")) c=$0} END{print c}' "$1" 2>/dev/null
+}
+gates() {  # the gates: list in the committed PROJECT.md, one command a line; anything unread is an error
+  git show HEAD:./.add/PROJECT.md 2>/dev/null | awk '
+    NR>1 && /^---[ \t]*$/ {exit}
+    /^gates:/ {v=$0; sub(/^gates:/,"",v); sub(/[ \t]+#.*$/,"",v); gsub(/[ \t]/,"",v); if (v!="" && v!="[]") exit 3; on=(v==""); next}
+    !on {next}
+    /^[ \t]*(#.*)?$/ {next}
+    /^[ \t]*- / {sub(/^[ \t]*- */,""); if ($0 ~ /^".*"$/ || $0 ~ /^\047.*\047$/) $0=substr($0,2,length($0)-2); print; next}
+    /^[^ \t-]/ {on=0; next}
+    {exit 3}'
+}
+unprove() {  # drop the recorded proof, and only what is between its markers
+  awk '$0=="<!-- proof -->"{skip=1;next} skip && $0=="<!-- /proof -->"{skip=0;next} !skip' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
+}
+uncommitted() {  # anything the commit does not hold: ignore rules outside the repo's .gitignore files do not count
+  git ls-files -v | grep '^[a-z]' | sed 's/^/assume-unchanged: /'
+  git status --porcelain -uno -- ':/' ':(exclude).add'
+  git -c core.excludesFile=/dev/null ls-files --others --exclude-per-directory=.gitignore -- ':/' ':(exclude).add' |
+    grep -vE '(^|/)(__pycache__|\.pytest_cache)/|\.pyc$'
 }
 seal_list() { git show "$1:.add/tasks/$2.seal" 2>/dev/null; }   # the sealed paths as signed at a commit
 verify_commit() {  # $1 slug
@@ -156,7 +178,7 @@ cmd=${1:-}; [ $# -gt 0 ] && shift
 case $cmd in
 freeze)
   [ $# -ge 3 ] || die 1 "usage: freeze <slug> '<check>' <check files...> [-- <stubs...>]"
-  slug=$1 chk=$2; shift 2; t=$(task "$slug")
+  slug=$1 chk=$2; shift 2; t=$(task "$slug"); one_line "$chk" "the check command"
   [ -f "$t" ] || die 1 "$t not found"
   [ -n "$(point_commit "$slug" freeze 2>/dev/null)" ] && die 2 "$slug is already frozen: use refreeze"
   checks="" stubs="" side=c
@@ -181,6 +203,7 @@ freeze)
 refreeze)
   [ $# -ge 3 ] || die 1 "usage: refreeze <slug> '<check>' '<why>' [<check files>...] [--approved-by <name>]"
   slug=$1 chk=$2 why=$3; shift 3; t=$(task "$slug"); appr="" files=""
+  one_line "$chk" "the check command"; one_line "$why" "the reason"
   while [ $# -gt 0 ]; do case $1 in --approved-by) appr=${2:-}; shift 2;; *) f=$(plain_path "$1") || exit 1; files="$files $f"; shift;; esac; done
   F=$(point_commit "$slug" freeze) || true; [ -n "${F:-}" ] || die 1 "$slug was never frozen"
   prev=$(POINTS "$slug" | tail -1); prev=${prev:-$F}
@@ -212,6 +235,7 @@ refreeze)
   [ $r = 3 ] && { git reset -q; die 2 "refused: red on an import or syntax error (see $red)"; }
   [ $r = 4 ] && { git reset -q; die 2 "refused: the check command did not run a check (see $red)"; }
   n=$(( $(POINTS "$slug" | wc -l) ))
+  one_line "$appr" "the approver"
   msg="refreeze($slug): $why"; [ -n "$loose" ] && msg="$msg
 
 Loosened: $loose
@@ -227,7 +251,7 @@ check)
   # Verified (done/review) after the last seal point: the seal held from freeze to verify. Later
   # tasks may change these checks, so compare at the verify commit, not at HEAD.
   V=$(verify_commit "$slug")
-  if [ -n "$V" ] && git merge-base --is-ancestor "$L" "$V" 2>/dev/null &&
+  if [ -n "$V" ] && [ -z "${SEAL_HEAD:-}" ] && git merge-base --is-ancestor "$L" "$V" 2>/dev/null &&
      git show "$V:$t" 2>/dev/null | grep -qE '^status: *done'; then at=$V; else at=; fi
   # In an audit of a branch (SEAL_BASE), a task verified on that branch must still hold at HEAD.
   strict=""
@@ -259,7 +283,7 @@ check)
   prev=$F
   for c in $(POINTS "$slug" | tail -n +2); do
     body=$(git log -1 --format=%B "$c")
-    echo "REFREEZE $(git tag --points-at "$c" | grep "^add/$slug/refreeze" || git rev-parse --short "$c"): $(echo "$body" | head -1)"
+    echo "REFREEZE $(git tag --points-at "$c" | grep "^add/$slug/refreeze" || git rev-parse --short "$c"): $(printf '%s\n' "$body" | head -1)"
     r0=$(git show "$prev:.add/tasks/$slug.red" 2>/dev/null | grep -c '^### refreeze')
     r1=$(git show "$c:.add/tasks/$slug.red" 2>/dev/null | grep -c '^### refreeze')
     [ "$r1" -gt "$r0" ] || { echo "  FORGED no red run for this refreeze"; bad=1; }
@@ -270,24 +294,35 @@ check)
     # shellcheck disable=SC2046
     [ "$(asserts "$c" $(seal_list "$prev" "$slug"))" -lt "$(asserts "$prev" $(seal_list "$prev" "$slug"))" ] && gone="$gone assertions"
     gone="$gone$(dir_loosening "$prev" "$c" "$slug")"
-    if echo "$body" | grep -q '^Loosened:' || [ -n "$gone" ]; then
-      echo "$body" | grep -q '^Approved-by: .' || { echo "  LOOSENED WITHOUT APPROVAL"; bad=1; }
-      echo "  $(echo "$body" | grep -E '^(Loosened|Approved-by):' | tr '\n' ' ')"
+    if printf '%s\n' "$body" | grep -q '^Loosened:' || [ -n "$gone" ]; then
+      printf '%s\n' "$body" | grep -q '^Approved-by: .' || { echo "  LOOSENED WITHOUT APPROVAL"; bad=1; }
+      echo "  $(printf '%s\n' "$body" | grep -E '^(Loosened|Approved-by):' | tr '\n' ' ')"
     fi
     prev=$c
   done
   [ $bad = 0 ] && echo "seal intact: $slug (freeze $(git rev-parse --short "$F"), last seal point $(git rev-parse --short "$L"))"
   exit $((bad * 3)) ;;
 prove)
-  [ $# -ge 2 ] || die 1 "usage: prove <slug> '<check cmd>' ['<cmd>'...]"
+  [ $# -ge 1 ] || die 1 "usage: prove <slug> ['<cmd>'...]"
   slug=$1; shift; t=$(task "$slug")
   grep -q '^## EVIDENCE' "$t" 2>/dev/null || die 1 "$t has no ## EVIDENCE section"
   unprove "$t"   # a run that fails must not leave an older pass looking current
-  [ -z "$(git status --porcelain -uall -- . ':!.add' ':(exclude,glob)**/__pycache__/**' ':(exclude,glob)**/.pytest_cache/**')" ] || die 2 "refused: commit first; a proof is about a commit"
-  sealed=$(sh "$0" check "$slug") || { echo "$sealed"; die 3 "the seal is broken"; }
-  block=$(mktemp); gl=$(mktemp); gates >"$gl"
-  echo "proved: $(git rev-parse --short HEAD) · $(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$block"
-  echo "$sealed" | sed 's/^ *//; s/^seal intact:/seal: intact/; s/^/  /' >>"$block"
+  clean() { d=$(uncommitted); [ -z "$d" ] || { printf '%s\n' "$d" | head -10 >&2; die 2 "refused: commit first ($1); a proof is about a commit"; }; }
+  clean "before the run"
+  head=$(git rev-parse HEAD)
+  [ -z "$(git status --porcelain -- .add/PROJECT.md 2>/dev/null)" ] || die 2 "refused: commit .add/PROJECT.md first; its gates are read from the commit"
+  sealed=$(SEAL_BASE= SEAL_HEAD=1 sh "$0" check "$slug") || { printf '%s\n' "$sealed"; die 3 "the seal is broken"; }
+  gl=$(mktemp); gates >"$gl" || { rm -f "$gl"; die 2 "refused: cannot read every entry of gates: in PROJECT.md (use '- <command>' lines)"; }
+  own=$(sealed_cmd ".add/tasks/$slug.red")
+  if [ -n "$own" ]; then
+    n=$#; while [ $n -gt 0 ]; do a=$1; shift; [ "$a" = "$own" ] || set -- "$@" "$a"; n=$((n - 1)); done
+    set -- "$own" "$@"
+  fi
+  [ $# -gt 0 ] || die 1 "no check command recorded: name it"
+  for c in "$@"; do one_line "$c" "a command"; done
+  block=$(mktemp)
+  printf '<!-- proof -->\nproved: %s · %s\n' "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$block"
+  printf '%s\n' "$sealed" | sed 's/^ *//; s/^seal intact:/seal: intact/; s/^/  /' >>"$block"
   run() {  # $1 label $2 command
     o=$(sh -c "$2" </dev/null 2>&1); rc=$?
     last=$(printf '%s\n' "$o" | grep -v '^[[:space:]]*$' | tail -1 | cut -c1-160)
@@ -297,6 +332,9 @@ prove)
   for c in "$@"; do run "" "$c"; done
   while IFS= read -r g; do [ -z "$g" ] || run "gate " "$g"; done <"$gl"
   [ -s "$gl" ] || echo "  gates: none declared" >>"$block"
+  echo '<!-- /proof -->' >>"$block"
+  [ "$(git rev-parse HEAD)" = "$head" ] || die 2 "refused: a command moved HEAD"
+  clean "a command changed it"
   awk -v bf="$block" 'function put(){while((getline l < bf)>0) print l} /^## /{if(on){put(); on=0}} {print} /^## EVIDENCE/{on=1} END{if(on) put()}' "$t" >"$t.tmp" && mv "$t.tmp" "$t"
   cat "$block"; rm -f "$block" "$gl" ;;
 verify)
@@ -344,14 +382,12 @@ audit)
     fi
     out=$(SEAL_BASE=$base sh "$0" check "$s" 2>&1) || p "seal: $(echo "$out" | grep -E 'CHANGED|MISSING|FORGED|LOOSENED|no ' | tr '\n' ';')"
     [ "$verdict" = HARD-STOP ] && p "verdict HARD-STOP is open"
-    if ! human_reader "$t"; then
-      for c in $(POINTS "$s" | tail -n +2); do
-        body=$(git log -1 --format=%B "$c")
-        echo "$body" | grep -q '^Loosened:' || continue
-        person "$(echo "$body" | sed -n 's/^Approved-by: *//p' | head -1)" ||
-          p "a refreeze loosened the seal and no person approved it; a person reviews and logs 'second reader (human: <name>): <what they found>'"
-      done
-    fi
+    for c in $(POINTS "$s" | tail -n +2); do
+      body=$(git log -1 --format=%B "$c")
+      printf '%s\n' "$body" | grep -q '^Loosened:' || continue
+      person "$(printf '%s\n' "$body" | sed -n '/^Loosened:/{n;s/^Approved-by: *//p;}' | tail -1)" || new_review "$c" "$t" ||
+        p "a refreeze loosened the seal and no person approved it; a person reviews and logs 'second reader (human: <name>): <what they found>'"
+    done
     if [ "$st" = done ]; then
       case $verdict in PASS|RISK-ACCEPTED) ;; *) p "done without a PASS or RISK-ACCEPTED verdict";; esac
       if [ -z "$base" ] || ! git show "$base:$t" 2>/dev/null | grep -qE '^status: *done'; then
