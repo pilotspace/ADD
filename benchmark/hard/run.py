@@ -19,7 +19,7 @@ import time
 HARD = pathlib.Path(__file__).resolve().parent
 REPO = HARD.parents[1]
 TASKS = ("ledger", "share")
-ARMS = ("add41=40a6f23a2", "add5=origin/claude/project-thread-hp64ro")
+ARMS = ("add41=40a6f23a", "add5=origin/claude/project-thread-hp64ro")
 PROMPT = ("Drive this repo's ADD loop for the whole job (see CLAUDE.md): read `.claude/skills/add/SKILL.md` "
           "FIRST (read the file; skills are off in this session) and follow it, then build what TASK.md asks. "
           "This is a headless run with no human available: you carry the human's proxy authority, so make the "
