@@ -1,7 +1,7 @@
 ---
 type: Task
 title: 4.1.1 — a re-run keeps the user's text, the seal check needs a real freeze, the plugin fix ships
-status: build
+status: done
 kind: fix
 risks: [data-loss, false-green, compatibility]
 scope: [add-method/npm/cli.js, add-method/src/add_method/, add-method/skill/add/, .claude/skills/add/, add-method/tests/, add-method/docs/, add-method/BEYOND-CODE.md, add-method/GETTING-STARTED.md, add-method/scripts/candidate_artifact_smoke.py, add-method/CHANGELOG.md, add-method/pyproject.toml, add-method/package.json, add-method/package-lock.json, add-method/.claude-plugin/plugin.json, .add/PROJECT.md, .add/specs/method.md]
@@ -52,3 +52,14 @@ observes: M1 → issues about lost or duplicated guidance text after install · 
 - refreeze: the local run of the publish gate refused 4.1.1 at the upgrade probe ("npm install omitted launcher"): it looked for npm/cli.js inside the published 4.1.0, which has bin/cli.js. The plugin fix caused it, so the release cannot publish without this; scope grows to the smoke script (M8, C10)
 
 ## EVIDENCE
+freeze: 02eecae · refreeze: 53999aa · head: fdac606
+seal: the new subject-only command on this task → 53999aa, exit 0 (this file and the five check files; test_release_4_1_1.py changed at the refreeze, see LOG)
+red at freeze: 31 failed, 5 passed; each red was missing behavior (the shipped command passed with no freeze, both installers differed from the line model). C10 red at refreeze: "npm install omitted launcher"
+check: the three task test files → exit 0 · 37 passed
+regression: `cd add-method && python3 -m pytest -q` → exit 0 · 239 passed, 2 skipped · `python3 scripts/book_lint.py` → clean · `python3 -m pytest -q ../benchmark/tests` → 557 passed, 16 skipped (run at c69254c; only the smoke script and its check changed since)
+release gate: candidate_artifact_smoke.py on freshly built 4.1.1 bytes against the published 4.1.0 → PASS (fresh install, upgrade, both channels); before the refreeze → REFUSED
+consumers: S1 → CLAUDE.md, AGENTS.md and the optional pointer files all use the one block lookup · S2 → skill trees, explore.md, the book, GETTING-STARTED, BEYOND-CODE updated; benchmark arms and blog are frozen records, unchanged
+residue: security: the slug is the only text placed in the seal pattern and the task author chooses it; the smoke script joins a `bin` path from a package this repo built or published · data: the `.bak` copy is still written before any change · concurrency: unchanged · open, not changed here: personas/build-craftsman.md uses `git log --grep` to orient (not as the seal); A2, A3, A5 stand
+probes: published 4.1.0 npm package, re-run on a CLAUDE.md with a stray end marker → 1 of 2 user lines left; 4.1.1 → 2 of 2 · 5 MB unclosed and closed bodies, 20,000 begin markers → under 0.4 s each
+lens: none — own cold reread; no security surface
+verdict: PASS
