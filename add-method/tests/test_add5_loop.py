@@ -83,3 +83,14 @@ def test_the_changelog_says_what_changed():
     log = (PKG / "CHANGELOG.md").read_text(encoding="utf-8").split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
     for phrase in ("Frame", "seal.sh", "gates:", "Lean"):
         assert phrase in log, phrase
+
+
+def test_every_tier_two_risk_gets_the_reader_probes_and_rollback_the_audit_asks_for():
+    """The refuter: a migration task done as the skill said passed verify and then failed the audit."""
+    flat = _flat()
+    assert re.search(r"^rollback: ", (SKILL / "SKILL.md").read_text(), re.M), "no rollback: line in the template"
+    reader = flat.split("**Second reader", 1)[1].split("### 3 · Seal", 1)[0]
+    assert "**T2**" in reader and "fresh subagent" in reader
+    refute = flat.split("5. **Refute**", 1)[1].split("6. **Verdict**", 1)[0]
+    assert "**T2**" in refute
+    assert re.search(r"explore[^.]*by hand", _beat("### 5 · Prove"), re.I)

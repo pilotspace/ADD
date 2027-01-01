@@ -48,8 +48,10 @@ observes: none — prose; the yield comparison with 4.1 is the milestone's open 
 - C8 covers: M8 · acceptance · tests/test_reference_model.py, tests/test_proof_check_kind.py, tests/test_proof_gate_from_the_freeze.py, tests/test_add5_loop.py::test_the_evidence_reference_maps_the_ssdf_practices_without_claiming_compliance · falsifier: an example that passes a combined-operation bug
 - C9 covers: M9 · script · tests/test_add5_loop.py::test_the_bundle_format_documents_the_new_fields, ::test_the_changelog_says_what_changed · falsifier: fields only in SKILL.md
 - C10 covers: R:DROPPED · script · tests/test_skill_only.py · falsifier: a closed-loop phrase deleted to make room
+- C11 covers: M2, M7 · script · tests/test_add5_loop.py::test_every_tier_two_risk_gets_the_reader_probes_and_rollback_the_audit_asks_for · falsifier: the skill asks for less than the audit
 
 ## LOG
+- refreeze: keeps — the refuter showed the audit asks T2 tasks for more than the skill told the agent to write.
 - second reader (fresh subagent, security and DevOps lens): finding 8 taken into M4 and M5.
 
 ## EVIDENCE
