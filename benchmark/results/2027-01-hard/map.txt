@@ -1,0 +1,12 @@
+w1 5 ledger
+w2 41 ledger
+w3 41 share
+w4 5 share
+w5 41 ledger
+w6 5 ledger
+w7 5 share
+w8 41 share
+w9 5 ledger
+w10 41 ledger
+w11 41 share
+w12 5 share

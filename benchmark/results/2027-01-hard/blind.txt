@@ -1,0 +1,12 @@
+ledger build1 w10
+ledger build2 w2
+ledger build3 w6
+ledger build4 w9
+ledger build5 w5
+ledger build6 w1
+share build1 w7
+share build2 w3
+share build3 w4
+share build4 w11
+share build5 w12
+share build6 w8
