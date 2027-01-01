@@ -1,0 +1,4 @@
+.add/tasks/input-probes.md
+.add/tasks/input-probes.red
+.add/tasks/input-probes.seal
+add-method/tests/test_input_probes.py
