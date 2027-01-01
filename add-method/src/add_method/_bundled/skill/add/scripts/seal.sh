@@ -9,7 +9,8 @@
 #
 # Files it keeps per task: .add/tasks/<slug>.red (the failing runs) and .add/tasks/<slug>.seal
 # (the sealed paths). Seal points are tags add/<slug>/freeze and add/<slug>/refreeze-<n>; they
-# survive a squash merge once pushed. Exit codes: 0 ok · 1 usage · 2 refused · 3 seal broken.
+# survive a squash merge once pushed. A directory named as a check file seals every file in it.
+# SEAL_TRAILERS (lines) is appended to every commit made here. Exit codes: 0 ok · 1 usage · 2 refused · 3 seal broken.
 set -u
 
 die() { echo "seal: $2" >&2; exit "$1"; }
@@ -41,7 +42,8 @@ norm_task() {
 # Rough assertion count of check files at a commit: assert / expect( / should / .to… / t.Error.
 asserts() {  # $1 commit, rest: paths
   c=$1; shift; n=0
-  for p in "$@"; do
+  [ $# -gt 0 ] || { echo 0; return; }
+  for p in $(git ls-tree -r --name-only "$c" -- "$@"); do   # a sealed directory counts file by file
     case $p in .add/*) continue;; esac
     k=$(git show "$c:$p" 2>/dev/null | grep -vE '^[[:space:]]*(#|//)' | grep -cE 'assert|expect\(|should|\.to[A-Z(]|t\.(Error|Fatal)|require\.' )
     n=$((n + ${k:-0}))
@@ -59,6 +61,13 @@ run_red() {  # $1 check cmd $2 out file $3 label → 0 when red for the right re
   case $rc in 4|5|126|127) return 4;; esac   # usage error · no tests collected · not executable · not found
   tail -n 200 "$2" | grep -qE "ImportError|ModuleNotFoundError|SyntaxError|IndentationError|Cannot find module|ERR_MODULE_NOT_FOUND|error TS[0-9]+|undefined: |cannot find package|no required module" && return 3
   return 0
+}
+
+commit() {  # $1 message
+  if [ -n "${SEAL_TRAILERS:-}" ]; then git commit -qm "$1" -m "$SEAL_TRAILERS"; else git commit -qm "$1"; fi
+}
+plain_path() {  # $1 a file or directory to seal → its path without a trailing slash
+  q=${1%/}; case $q in .|.add|"") die 1 "seal files or a proof or test directory, not $1";; esac; echo "$q"
 }
 
 set_status() {  # $1 file $2 from-regex $3 to
@@ -81,6 +90,10 @@ is_floor() (  # $1 task file → 0 when a second reader is due: high risk, data,
   exit 1
 )
 has_reader() { grep -qiE 'second reader \(' "$1"; }
+human_reader() {  # a named person signed the review; a placeholder, the agent or its proxy is not one
+  grep -iE '(second reader|refuter?) *\(human: *[^)< ][^)<]*\)' "$1" |
+    grep -qviE '\(human:([^)]*[^a-z])?(proxy|agent|self|none|claude|ai|assistant)([^a-z][^)]*)?\)'
+}
 seal_list() { git show "$1:.add/tasks/$2.seal" 2>/dev/null; }   # the sealed paths as signed at a commit
 verify_commit() {  # $1 slug
   git rev-parse -q --verify "refs/tags/add/$1/verify^{commit}" 2>/dev/null ||
@@ -102,7 +115,9 @@ freeze)
   [ -f "$t" ] || die 1 "$t not found"
   [ -n "$(point_commit "$slug" freeze 2>/dev/null)" ] && die 2 "$slug is already frozen: use refreeze"
   checks="" stubs="" side=c
-  for a in "$@"; do if [ "$a" = -- ]; then side=s; elif [ $side = c ]; then checks="$checks $a"; else stubs="$stubs $a"; fi; done
+  for a in "$@"; do
+    if [ "$a" = -- ]; then side=s; elif [ $side = c ]; then a=$(plain_path "$a") || exit 1; checks="$checks $a"; else stubs="$stubs $a"; fi
+  done
   for f in $checks $stubs; do [ -e "$f" ] || die 1 "$f not found"; done
   [ -n "$checks" ] || die 1 "name at least one check file"
   is_floor "$t" && ! has_reader "$t" &&
@@ -116,12 +131,12 @@ freeze)
   set_status "$t" direction build
   goal=$(awk '/^goal:/{sub(/^goal: */,"");print;exit}' "$t")
   # shellcheck disable=SC2086
-  git add "$t" "$red" ".add/tasks/$slug.seal" $checks $stubs && git commit -qm "freeze($slug): ${goal:-sealed}" \
+  git add "$t" "$red" ".add/tasks/$slug.seal" $checks $stubs && commit "freeze($slug): ${goal:-sealed}" \
     && git tag "add/$slug/freeze" && echo "sealed $slug at $(git rev-parse --short HEAD)" ;;
 refreeze)
   [ $# -ge 3 ] || die 1 "usage: refreeze <slug> '<check>' '<why>' [<check files>...] [--approved-by <name>]"
   slug=$1 chk=$2 why=$3; shift 3; t=$(task "$slug"); appr="" files=""
-  while [ $# -gt 0 ]; do case $1 in --approved-by) appr=${2:-}; shift 2;; *) files="$files $1"; shift;; esac; done
+  while [ $# -gt 0 ]; do case $1 in --approved-by) appr=${2:-}; shift 2;; *) f=$(plain_path "$1") || exit 1; files="$files $f"; shift;; esac; done
   F=$(point_commit "$slug" freeze) || true; [ -n "${F:-}" ] || die 1 "$slug was never frozen"
   prev=$(POINTS "$slug" | tail -1); prev=${prev:-$F}
   seal=".add/tasks/$slug.seal"
@@ -139,7 +154,11 @@ refreeze)
   [ -n "$loose" ] && [ -z "$appr" ] && { git reset -q; die 2 "refused: this refreeze loosens the seal ($loose); it needs --approved-by <the human who agreed>"; }
   # Re-prove red: the changed checks against the code as it was at the freeze.
   wt=$(mktemp -d); git worktree add -q --detach "$wt" "$F" || die 1 "cannot create a worktree at the freeze"
-  for f in $files "$t"; do mkdir -p "$wt/$(dirname "$f")"; cp "$f" "$wt/$f"; done
+  for f in $files "$t"; do
+    mkdir -p "$wt/$(dirname "$f")"
+    if [ -d "$f" ]; then rm -rf "$wt/$f"; git ls-files -- "$f" | while read -r q; do mkdir -p "$wt/$(dirname "$q")"; cp "$q" "$wt/$q"; done
+    else cp "$f" "$wt/$f"; fi
+  done
   red="$PWD/.add/tasks/$slug.red"; ( cd "$wt" && run_red "$chk" "$red" "refreeze: $why (on the freeze's code)" ); r=$?
   git worktree remove --force "$wt"
   [ $r = 2 ] && { git reset -q; die 2 "refused: the changed checks pass on the pre-build code — they prove nothing"; }
@@ -150,7 +169,7 @@ refreeze)
 
 Loosened: $loose
 Approved-by: $appr"
-  git add "$red" && git commit -qm "$msg" && git tag "add/$slug/refreeze-$n" && echo "refrozen $slug ($n)" ;;
+  git add "$red" && commit "$msg" && git tag "add/$slug/refreeze-$n" && echo "refrozen $slug ($n)" ;;
 check)
   [ $# -eq 1 ] || die 1 "usage: check <slug>"
   slug=$1; t=$(task "$slug"); seal=".add/tasks/$slug.seal"; bad=0
@@ -180,7 +199,8 @@ check)
       if [ -n "$at" ]; then now=$(git show "$at:$p" | norm_task); else now=$(norm_task <"$p"); fi
       [ "$(git show "$L:$p" 2>/dev/null | norm_task)" = "$now" ] && continue
     else
-      git diff --quiet "$L" $at -- "$p" 2>/dev/null && continue
+      extra=""; [ -z "$at" ] && [ -d "$p" ] && extra=$(git ls-files --others --exclude-standard -- "$p")
+      [ -z "$extra" ] && git diff --quiet "$L" $at -- "$p" 2>/dev/null && continue
     fi
     [ -n "$strict" ] && resealed "$slug" "$strict" "$p" && continue
     # The base branch changed it after the seal, and this branch holds exactly the base's copy.
@@ -214,10 +234,10 @@ verify)
   [ $# -eq 2 ] || die 1 "usage: verify <slug> PASS|RISK-ACCEPTED|HARD-STOP"
   slug=$1 v=$2; t=$(task "$slug")
   sh "$0" check "$slug" >/dev/null || [ "$v" = HARD-STOP ] || die 3 "the seal is broken: run check; the verdict can only be HARD-STOP"
-  grep -q "^verdict: $v" "$t" || die 1 "write ## EVIDENCE with 'verdict: $v' first"
+  grep -qE "^(- )?verdict: $v" "$t" || die 1 "write ## EVIDENCE with 'verdict: $v' first"
   case $v in PASS|RISK-ACCEPTED) set_status "$t" build done;; HARD-STOP) :;; *) die 1 "bad verdict $v";; esac
   git add "$t"; [ -d ".add/probes/$slug" ] && git add ".add/probes/$slug"
-  git commit -qm "verify($slug): $v" && git tag -f "add/$slug/verify" >/dev/null && echo "verified $slug: $v" ;;
+  commit "verify($slug): $v" && git tag -f "add/$slug/verify" >/dev/null && echo "verified $slug: $v" ;;
 audit)
   fail=0; base=""
   if [ -n "${1:-}" ]; then
@@ -227,7 +247,9 @@ audit)
     # An open task is audited when the branch touched any path it sealed.
     for s in $(git -c core.quotepath=off ls-tree --name-only "$base" .add/tasks/ | sed -n 's#^\.add/tasks/\(.*\)\.seal$#\1#p'); do
       git show "$base:$(task "$s")" 2>/dev/null | grep -qE '^status: *done' && continue
-      seal_list "$base" "$s" | grep -qxF "$changed" && list="$list $s"
+      for q in $(seal_list "$base" "$s"); do   # a sealed directory is touched by any path under it
+        echo "$changed" | awk -v p="$q" '$0==p || index($0,p "/")==1{f=1} END{exit !f}' && { list="$list $s"; break; }
+      done
     done
   else
     list=$(ls .add/tasks/*.md .add/tasks/*.seal 2>/dev/null | sed 's#^\.add/tasks/##;s#\.[a-z]*$##')
@@ -262,9 +284,9 @@ audit)
     # High risk (security, authorization, privacy, data loss, migration): one fresh subagent, as second
     # reader or as refuter, and refute probes. Any other floor or data task: a second reader line.
     if high_risk "$t"; then
-      grep -viE '(no|not a|without a) fresh' "$t" |
+      human_reader "$t" || grep -viE '(no|not a|without a) fresh' "$t" |
         grep -qiE '(second reader|refuter?)( *\(| *= *)[^.;)]{0,40}fresh[ -]([a-z-]+ )?subagent' ||
-        p "high-risk task without a fresh subagent as second reader or refuter"
+        p "high-risk task without a fresh subagent as second reader or refuter; no subagent tool? a person reviews and logs 'second reader (human: <name>): <what they found>'"
       case $st in done) grep -qE '^probes: *none' "$t" && p "high-risk task verified without refute probes";; esac
     elif is_floor "$t"; then
       has_reader "$t" || p "floor task without a second reader in ## LOG"

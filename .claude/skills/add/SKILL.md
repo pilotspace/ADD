@@ -114,7 +114,7 @@ rollback: <how to undo it>   # when risks: has data or migration
   is a check (`references/format.md`).
 **Second reader — every floor task.** One mind wrote rule, check and code; all three can agree and be wrong. Before sealing,
 the counter-lens (§ Personas) reads only the request and the task file and names likely misreadings; fix what holds.
-**T2**, Security work included: one fresh subagent, here or at Refute. Anything else: your own cold reread.
+**T2**, Security work included: one fresh subagent, here or at Refute (no subagent tool: `references/evidence.md`). Else your own cold reread.
 
 ### 3 · Seal — watch it fail, commit it
 `$S freeze <slug> '<check cmd>' <check files...> -- <stubs...>` runs the checks and seals only on red. The checks **must fail
@@ -148,7 +148,7 @@ who agreed>`. Other tests are yours to change.
    **concurrency** · **architecture** · each `risks:` lens (`references/evidence.md`).
 5. **Refute** — Security work and all **T2**: the counter-lens (a fresh subagent) reads the task file before the diff and
    breaks your green with 1–3 executable probes from the frozen rules (new values · two rules composed · a boundary a rule
-   implies); record each output. A break: back to Build, or refreeze the rule. Others: `probes: none — <why>`, or yours.
+   implies); record each output. A break: back to Build, or one refreeze for all of them. Others: `probes: none — <why>`, or yours.
 6. **Verdict** — exactly one, in `## EVIDENCE` with freeze sha, head sha, commands, exit codes, counts, gates, consumers,
    residue, probes, `trust:` (what this green does not show: sampled, assumed, not covered; never `none`) and `lens:` (who
    looked, what they caught; or `none — why`). HARD-STOP outranks RISK-ACCEPTED, which outranks PASS:

@@ -152,7 +152,9 @@ so the gate is red on the missing proof, not on a missing import.
 1. **Seal** — PLAN lists the build-owned files (implementation, proofs). Every other file in the proof
    project is sealed: one changed or added since the freeze is red. A list of sealed files is not
    enough, because Lake prefers an added `lakefile.lean` to the sealed `lakefile.toml`, and it can
-   point the build at a weakened copy of the contract.
+   point the build at a weakened copy of the contract. With `seal.sh`, give the directory that holds
+   only sealed files as a check path (`freeze <slug> '<check>' proof/spec/`): every file in it is then
+   sealed, added ones too. Keep build-owned files outside it; ignored build output does not count.
 2. **Kernel on** — no build-owned file sets `debug.skipKernelTC` (or the tool's equivalent).
 3. **Build** — `lake build` (Lean 4) or the verified build (Rattle) succeeds in a fresh directory
    assembled from the freeze commit plus the committed build-owned files, so no other file reaches it.
@@ -204,7 +206,9 @@ Designed and spiked in the ADD repository's pull request 238.
   checks, not the intent.
 
 Without subagents, do the probe step after a context break: reread only the task file, then write
-probes before rereading the code.
+probes before rereading the code. On high-risk work that is still self-review: end at
+RISK-ACCEPTED, and `seal.sh audit` stays red until a person reads the task and logs
+`second reader (human: <name>): <what they found>`. Never write that line for them.
 
 ## 5 · The regression floor
 

@@ -9,6 +9,10 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 Not yet compared with 4.1 on cost or on bugs caught.
 
 ### Changed
+- `seal.sh`: a directory named as a check file seals every file in it, added ones included.
+- `seal.sh audit` accepts a person's review for a high-risk task (`second reader (human: <name>)`),
+  for agents that cannot start a subagent; `verify` reads `- verdict:`; `SEAL_TRAILERS` adds harness
+  trailers to seal commits.
 - **The loop is Frame → Direct → Seal → Build → Prove → Ship.** Frame picks a tier (T0, T1, T2). On T2,
   threats are written as reject rules, so each needs a check. Escapes and security findings feed the next task.
 - **The seal is a script, `scripts/seal.sh`** (POSIX sh and git). It refuses a green or unrunnable check, a
