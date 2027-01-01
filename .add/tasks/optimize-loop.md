@@ -1,7 +1,7 @@
 ---
 type: Task
 title: ADD 5 spends fewer turns and words for the same seal and security checks
-status: build
+status: done
 milestone: add-5-loop
 risks: [false-assurance, security, compatibility]
 scope: [.add/tasks/optimize-loop.md, add-method/skill/add, add-method/src/add_method/_bundled/skill/add, .claude/skills/add, add-method/tests/test_seal_prove.py, add-method/CHANGELOG.md, benchmark/results/2027-01-add5-pilot]
@@ -50,3 +50,17 @@ refuter (fresh subagent): broke M1, M2, R:FAILED and R:SELF with probes. Refroze
 second reader (self): prove runs commands from PROJECT.md, which the branch controls, so CI must not run prove on untrusted branches; audit does not call it. A failed prove must not leave an older passing block that looks current, so it removes it.
 
 ## EVIDENCE
+<!-- proof -->
+proved: e9a04f45 · 2027-01-01T11:48:57Z
+  REFREEZE add/optimize-loop/refreeze-1: refreeze(optimize-loop): keeps — the refuter broke prove and the approval rule
+  seal: intact optimize-loop (freeze 2de3f597, last seal point ef780112)
+  `cd add-method && python3 -m pytest -q` → exit 0 · 404 passed, 2 skipped in 250.88s (0:04:10)
+  `python3 -m pytest -q benchmark/tests` → exit 0 · 563 passed, 16 skipped in 263.37s (0:04:23)
+  gates: none declared
+<!-- /proof -->
+consumers: benchmark/hard/run.py runs audit only; no other caller
+residue: gates are stricter in every case tried; prove runs PROJECT.md commands, so do not run it on an untrusted branch
+probes: refuter broke M1, M2, R:FAILED, R:SELF; each is now a sealed check (C6-C11)
+trust: forged names still pass; a hand-written block outside the markers is not detected; dash only, not macOS; the token effect is not yet measured
+lens: fresh subagent as refuter
+verdict: RISK-ACCEPTED
