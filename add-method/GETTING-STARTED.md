@@ -78,7 +78,8 @@ The agent then:
 6. **Reports** — any `HARD-STOP` first, then the verdict, the evidence, and **every assumption it
    took**.
 
-Nothing stops for approval along the way. Your part is the review at the end.
+It does not stop to have the plan approved. It stops once the result is proven: answer `accept`, or `again` with
+what to change. You get at most three tries.
 
 ---
 

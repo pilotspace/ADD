@@ -21,7 +21,7 @@ metadata: { author: add, version: "5.0.0", format: ABF-1 }
 # ADD — direction · evidence · a durable bundle
 
 You fix direction first, trust only evidence you produced, leave a `.add/` bundle. The loop: **Frame → Direct → Seal → Build →
-Prove → Ship**; escapes and findings feed the next Direct.
+Prove → Ship**; at most three tries, each answered by a person; escapes and findings feed the next Direct.
 
 ## Orient — every session, first, in one command
 `cat .add/PROJECT.md; grep -lE '^status: (direction|build|active)' .add/tasks/*.md .add/milestones/*.md; git log --oneline -15`
@@ -159,7 +159,11 @@ who agreed>`; `audit` refuses a proxy or yourself. Other tests are yours to chan
    - `RISK-ACCEPTED` — a known non-security risk, with reason and owner.
    - `HARD-STOP` — a security finding, or a green you cannot honestly trust. The task stays open and leads your report; to
      retry, fix it and re-seal with a refreeze naming the finding.
-   `$S verify <slug> <verdict>` commits it, and sets `status: done` only on PASS or RISK-ACCEPTED (explore: by hand).
+7. **Feedback — three tries.** With `tries:` in PROJECT.md, each proven result is one try: show it and stop. The person answers
+   `accept` or `again`; record their own words, `$S feedback <slug> accept|again <their name> '<words>'`, and never write feedback
+   for them. `again`: their words become a rule `(from: feedback <n>)` with a check, a `refreeze`, then the next try. After the
+   last of the three tries, stop and report what still fails. Nobody there → leave the task open, awaiting feedback.
+   `$S verify <slug> <verdict>` commits it (with `tries:`, only after `accept`), and sets `status: done` only on PASS or RISK-ACCEPTED (explore: by hand).
 
 ### 6 · Ship — release, watch, feed back
 Tag only a commit whose tasks since the last tag each end in a `verify(` commit with PASS or RISK-ACCEPTED. Record the artifact
@@ -173,22 +177,18 @@ branch's script; push the `add/<slug>/*` tags to keep seals past a squash.
 edited — and a threat joins `.add/specs/security.md` for the next Direct. It closes only with a reproducing check, why the old
 checks missed it, and a bound prevention (a check, a monitor, a decision) — or a named owner accepting the risk until a date. A
 control or persona whose yield stays at zero is a `method` delta: cut or fix it.
-
 ## Milestones
 A theme becomes `.add/milestones/<slug>.md`: CARD (goal · why) · SCOPE (in/out) · EXIT (checkbox criteria that prove the goal)
 · TASKS (breadth-first). Done when every EXIT box is checked with evidence — not when its tasks are.
-
 ## Report — the human's review
 End every session with a summary the human can act on: HARD-STOPs, `weakens` refreezes and open risks first, then per task —
 goal, verdict, freeze sha, evidence, and **every ASSUMPTION and `derived:` rule you took, costliest if wrong first**. Update
 PROJECT.md's CARD; open a PR when the repo uses them.
-
 ## Personas — lenses that pick what must be proven
 `.add/personas/<name>.md` holds expert lenses: `flow:` · `covers-risks:` · `evidence:` · `counter-lens:`. Lead = best fit on
 beat and `risks:`; one more only for a risk the lead leaves bare. None in the project → `.add/personas-index/use-when.md`; none
 fits → proceed. The second reader and the refuter load the lead's `counter-lens:`. A persona advises, never lowers a rule.
 Routing, `lens:` traces and upkeep: `references/personas.md`.
-
 ## Non-negotiable rules
 <constraints>
 1. **Direct before build.** No production code until RULES · ASSUMPTIONS · CHECKS exist and fail right.

@@ -5,6 +5,7 @@
 #   sh seal.sh refreeze <slug> '<check cmd>' '<why>' <check files...> [--approved-by <name>]
 #   sh seal.sh check    <slug>
 #   sh seal.sh prove    <slug> '<cmd>'...              # seal check + cmds + PROJECT.md gates, recorded in EVIDENCE
+#   sh seal.sh feedback <slug> accept|again <person> '<words>'   # a person's answer to a proven try
 #   sh seal.sh verify   <slug> PASS|RISK-ACCEPTED|HARD-STOP
 #   sh seal.sh audit    [<base ref>]           # CI: every task this branch touched since <base>
 #
@@ -94,8 +95,10 @@ run_red() {  # $1 check cmd $2 out file $3 label → 0 when red for the right re
   return 0
 }
 
-commit() {  # $1 message
-  if [ -n "${SEAL_TRAILERS:-}" ]; then git commit -qm "$1" -m "$SEAL_TRAILERS"; else git commit -qm "$1"; fi
+commit() {  # $1 message $2 optional body
+  set -- -m "$1" ${2:+-m "$2"}
+  [ -z "${SEAL_TRAILERS:-}" ] || set -- "$@" -m "$SEAL_TRAILERS"
+  git commit -q "$@"
 }
 plain_path() {  # $1 a file or directory to seal → relative to the repo root, one spelling
   q=$1
@@ -109,7 +112,7 @@ plain_path() {  # $1 a file or directory to seal → relative to the repo root, 
 }
 
 set_status() {  # $1 file $2 from-regex $3 to
-  awk -v f="$2" -v t="$3" 'BEGIN{done=0} !done && $0 ~ "^status: *(" f ")[ \t]*(#.*)?$" {print "status: " t; done=1; next} {print}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
+  awk -v f="$2" -v t="$3" 'BEGIN{done=0} !done && $0 ~ "^status: *(" f ")[ \t\r]*(#.*)?$" {print "status: " t; done=1; next} {print}' "$1" >"$1.tmp" && mv "$1.tmp" "$1"
 }
 
 risks_of() {  # the risks: value, written inline or as a block list
@@ -127,10 +130,11 @@ is_floor() (  # $1 task file → 0 when a second reader is due: high risk, data,
   done
   exit 1
 )
-has_reader() { grep -qiE 'second reader \(' "$1"; }
+not_feedback() { grep -vE '^try [0-9]+ · ' "$1"; }   # a person's quoted words are not a reader line
+has_reader() { not_feedback "$1" | grep -qiE 'second reader \('; }
 human_reader() {  # one line, "second reader (human: <name>): <finding>"; a placeholder or a proxy is no one
   grep -iE '^(- )?(second reader|refuter) \(human: *[^)< ][^)<]*\): *[^ <]' "$1" |
-    grep -viE '\(human: *(the )?(name|your name|tbd|n/?a|-+|user|the user|human|me|owner|reviewer|bot|nobody|subagent|gpt|sonnet|opus|claude|claudecode|claude code|claude[- ](code[- ])?(sonnet|opus|haiku|fable)[-. 0-9]*|ai|assistant|model|the model|llm|orchestrator|coordinator|yes|auto|[^)]*delegate) *[0-9.]*\)' |
+    grep -viE '\(human: *(the )?(name|your name|tbd|n/?a|-+|user|the user|human|me|owner|reviewer|bot|nobody|subagent|gpt|sonnet|opus|claude|claudecode|claude code|claude[- ]ai|claude[- ](code[- ])?(sonnet|opus|haiku|fable)[-. 0-9]*|ai|assistant|model|the model|llm|orchestrator|coordinator|yes|auto|[^)]*delegate) *[0-9.]*\)' |
     grep -qviE '\(human:([^)]*[^a-z])?(proxy|agent|self|none)([^a-z][^)]*)?\)'
 }
 one_line() { case $1 in *"
@@ -161,6 +165,7 @@ unprove() {  # drop the recorded proof, and only what is between its markers
 }
 uncommitted() {  # anything the commit does not hold: ignore rules outside the repo's .gitignore files do not count
   git ls-files -v | grep '^[a-z]' | sed 's/^/assume-unchanged: /'
+  git ls-files -v | sed -n 's/^S //p' | while IFS= read -r f; do [ ! -e "$f" ] || echo "skip-worktree: $f"; done   # sparse files are absent
   git status --porcelain -uno -- ':/' ':(exclude).add'
   git -c core.excludesFile=/dev/null ls-files --others --exclude-per-directory=.gitignore -- ':/' ':(exclude).add' |
     grep -vE '(^|/)(__pycache__|\.pytest_cache)/|\.pyc$'
@@ -178,6 +183,43 @@ resealed() {  # $1 slug $2 verify commit $3 path → 0 when only other tasks' se
     ! echo "$subjects" | grep -qE "^(re)?freeze\($1\)"
 }
 
+# Tries: `tries:` in PROJECT.md is copied into the freeze commit, so a later edit cannot lift it.
+# A try is one proof a person answered. Each answer is a try(<slug>) commit and an add/<slug>/try-<n> tag.
+project_tries() {  # the committed PROJECT.md, so an uncommitted edit cannot lift the limit
+  { git show HEAD:./.add/PROJECT.md 2>/dev/null || cat .add/PROJECT.md 2>/dev/null; } | tr -d '\r' | awk 'NR>1 && /^---[ \t]*$/{exit} /^tries:/{sub(/^tries:/,""); sub(/#.*/,""); gsub(/[ \t]/,""); print ($0=="" ? "?" : $0); exit}'
+}
+tries_of() {  # $1 slug → the limit fixed at freeze, empty when the task has none
+  f=$(point_commit "$1" freeze 2>/dev/null); [ -n "$f" ] && git log -1 --format=%B "$f" | sed -n 's/^Tries: *//p' | head -1
+}
+try_list() {  # $1 slug → "<n> accept|again <sha>", oldest first
+  { git log --format=%s
+    for tg in $(git tag -l "add/$1/try-*"); do git log -1 --format=%s "$tg"; done
+  } | awk -v p="try($1): " 'index($0,p)==1 {print substr($0, length(p)+1)}' | sed 's/ @/ /' | sort -u -k1,1n -k2
+}
+proof_sha() { sed -n 's/^proved: \([0-9a-f][0-9a-f]*\) .*/\1/p' "$1" 2>/dev/null | tail -1; }
+code_paths() {  # $1 task → what a person accepts: its scope: and sealed files; the whole tree when none is named
+  { awk '/^---[ \t\r]*$/{if(++n==2)exit} /^scope:/{sub(/^scope: */,"");sub(/[ \t]#.*$/,"");gsub(/[][\r]/,"");gsub(/, */,"\n");print;g=1;next} g && /^  *- /{sub(/^  *- */,"");sub(/\r$/,"");print;next} {g=0}' "$1"
+    sed "s/\r\$//" ".add/tasks/$(basename "$1" .md).seal" 2>/dev/null
+  } | grep -v '^\.add/' | grep . | sort -u
+}
+same_code() (  # $1 commit $2 commit $3 task → the code this task owns is the same in both
+  set -f; IFS='
+'
+  set -- "$1" "$2" $(code_paths "$3")
+  x=$1 y=$2; shift 2; [ $# -gt 0 ] || set -- . ':(exclude).add'
+  git diff --quiet "$x" "$y" -- "$@" 2>/dev/null
+)
+named() {  # $1 task $2 try number $3 answer → the LOG holds that answer under a person's name
+  w=$(sed -n "s/^try $2 · $3 (human: \(.*\)) · [0-9a-f]*:.*/\1/p" "$1" | tail -1); [ -n "$w" ] && person "$w"
+}
+accepted() {  # $1 slug $2 task → 0 when the latest try was accepted and neither contract nor code changed since
+  set -- "$(try_list "$1" | tail -1)" "$2" "$1"
+  case $1 in *" accept "*) ;; *) return 1;; esac
+  sha=${1##* }; seal=$(POINTS "$3" | tail -1)
+  named "$2" "${1%% *}" accept && git merge-base --is-ancestor "$seal" "$sha" 2>/dev/null &&
+    same_code "$sha" HEAD "$2" && [ -z "$(uncommitted)" ]
+}
+
 cmd=${1:-}; [ $# -gt 0 ] && shift
 case $cmd in
 freeze)
@@ -193,6 +235,8 @@ freeze)
   [ -n "$checks" ] || die 1 "name at least one check file"
   is_floor "$t" && ! has_reader "$t" &&
     die 2 "refused: floor task without a second reader. Reread it with the counter-lens, then log 'second reader (self): <what you found>' (or '(fresh subagent)') under ## LOG"
+  tries=$(project_tries)
+  case $tries in ""|1|2|3) ;; *) die 2 "refused: tries: in PROJECT.md must be 1, 2 or 3";; esac
   red=".add/tasks/$slug.red"; : >"$red"
   run_red "$chk" "$red" "freeze"; r=$?
   [ $r = 2 ] && { rm -f "$red"; die 2 "refused: the checks pass — a seal needs them red"; }
@@ -204,7 +248,7 @@ freeze)
   # shellcheck disable=SC2086
   git add "$t" "$red" ".add/tasks/$slug.seal" $checks $stubs &&
     git diff --cached --name-only --diff-filter=A | grep -E "$BUILD_OUTPUT" | while IFS= read -r f; do git rm -q --cached -- "$f"; done
-  commit "freeze($slug): ${goal:-sealed}" \
+  commit "freeze($slug): ${goal:-sealed}" "${tries:+Tries: $tries}" \
     && git tag "add/$slug/freeze" && echo "sealed $slug at $(git rev-parse --short HEAD)" ;;
 refreeze)
   [ $# -ge 3 ] || die 1 "usage: refreeze <slug> '<check>' '<why>' [<check files>...] [--approved-by <name>]"
@@ -312,6 +356,10 @@ prove)
   [ $# -ge 1 ] || die 1 "usage: prove <slug> ['<cmd>'...]"
   slug=$1; shift; t=$(task "$slug")
   grep -q '^## EVIDENCE' "$t" 2>/dev/null || die 1 "$t has no ## EVIDENCE section"
+  limit=$(tries_of "$slug")
+  if [ -n "$limit" ] && [ "$(try_list "$slug" | wc -l)" -ge "$limit" ] && ! accepted "$slug" "$t"; then
+    die 2 "refused: all $limit tries are used; stop and report what still fails"
+  fi
   unprove "$t"   # a run that fails must not leave an older pass looking current
   mark=$(mktemp); printf '<!-- proof -->\nprove refused: no proof of this task yet\n<!-- /proof -->\n' >"$mark"; place "$mark" "$t"   # stays until a run succeeds
   clean() { d=$(uncommitted); [ -z "$d" ] || { printf '%s\n' "$d" | head -10 >&2; die 2 "refused: commit first ($1); a proof is about a commit"; }; }
@@ -344,11 +392,37 @@ prove)
   clean "a command changed it"
   unprove "$t"; place "$block" "$t"
   cat "$block"; rm -f "$block" "$gl" ;;
+feedback)
+  [ $# -eq 4 ] && [ -n "$4" ] || die 1 "usage: feedback <slug> accept|again <person> '<their words>'"
+  slug=$1 answer=$2 who=$3 words=$4; t=$(task "$slug")
+  case $answer in accept|again) ;; *) die 1 "the answer is accept or again";; esac
+  one_line "$who" "the name"; one_line "$words" "the words"
+  person "$who" || die 2 "refused: feedback comes from a named person, not '$who'; never write it for them"
+  [ -n "$(point_commit "$slug" freeze 2>/dev/null)" ] || die 1 "$slug was never frozen"
+  d=$(uncommitted); [ -z "$d" ] || die 2 "refused: commit first; feedback is about a commit"
+  sha=$(proof_sha "$t")
+  { [ -n "$sha" ] && ! grep -q '^prove refused:' "$t" && same_code "$sha" HEAD "$t"; } || die 2 "refused: feedback answers a proven try; run prove on this code first"
+  limit=$(tries_of "$slug"); n=$(try_list "$slug" | wc -l); n=$((n + 1))
+  last=$(try_list "$slug" | tail -1)
+  [ -z "$last" ] || ! same_code "${last##* }" "$sha" "$t" || ! git merge-base --is-ancestor "$(POINTS "$slug" | tail -1)" "${last##* }" 2>/dev/null || die 2 "refused: this try already has its answer"
+  [ -z "$limit" ] || [ "$n" -le "$limit" ] || die 2 "refused: all $limit tries are used; stop and report what still fails"
+  line=$(mktemp); printf 'try %s · %s (human: %s) · %s: %s\n' "$n" "$answer" "$who" "$sha" "$words" >"$line"
+  grep -q '^## LOG' "$t" || printf '\n## LOG\n' >>"$t"
+  awk -v lf="$line" 'function put(){while((getline l < lf)>0) print l} /^## /{if(on){put(); on=0}} {print} /^## LOG/{on=1} END{if(on) put()}' "$t" >"$t.tmp" && mv "$t.tmp" "$t"
+  rm -f "$line"
+  git add "$t" && commit "try($slug): $n $answer @$sha" && git tag -f "add/$slug/try-$n" >/dev/null || die 1 "cannot record the answer"
+  echo "recorded try $n: $answer"
+  if [ "$answer" = again ]; then
+    if [ -n "$limit" ] && [ "$n" -ge "$limit" ]; then echo "that was try $n of $limit: stop, and report what still fails"
+    else echo "make the feedback a rule and a check (refreeze), then build try $((n + 1))"; fi
+  fi ;;
 verify)
   [ $# -eq 2 ] || die 1 "usage: verify <slug> PASS|RISK-ACCEPTED|HARD-STOP"
   slug=$1 v=$2; t=$(task "$slug")
   sh "$0" check "$slug" >/dev/null || [ "$v" = HARD-STOP ] || die 3 "the seal is broken: run check; the verdict can only be HARD-STOP"
   [ "$v" = HARD-STOP ] || ! grep -q '^prove refused:' "$t" || die 2 "refused: the last prove failed; fix it and prove again"
+  [ "$v" = HARD-STOP ] || [ -z "$(tries_of "$slug")" ] || accepted "$slug" "$t" ||
+    die 2 "refused: no person accepted this try; ask for feedback, then: feedback $slug accept <name> '<words>'"
   grep -qE "^(- )?verdict: $v" "$t" || die 1 "write ## EVIDENCE with 'verdict: $v' first"
   case $v in PASS|RISK-ACCEPTED) set_status "$t" build done;; HARD-STOP) :;; *) die 1 "bad verdict $v";; esac
   git add "$t"; [ -d ".add/probes/$slug" ] && git add ".add/probes/$slug"
@@ -374,7 +448,7 @@ audit)
     had=$(git log --format=%h ${base:+"$base..HEAD"} -- ".add/tasks/$s.seal" | head -1)
     [ -n "$base" ] && git cat-file -e "$base:.add/tasks/$s.seal" 2>/dev/null && had=base
     if [ ! -f "$t" ]; then [ -n "$had" ] && p "the task file was deleted"; continue; fi
-    st=$(awk '/^status:/{print $2;exit}' "$t")
+    st=$(awk '/^status:/{print $2;exit}' "$t" | tr -d '\r')
     verdict=$(sed -n 's/^\(- \)\{0,1\}verdict: *\([A-Z-]*\).*/\2/p' "$t" | tail -1)
     if [ ! -f ".add/tasks/$s.seal" ]; then
       [ -n "$had" ] && { p "the .seal was deleted"; continue; }
@@ -402,10 +476,17 @@ audit)
         [ -n "$(verify_commit "$s")" ] || p "done without a verify($s) commit"
       fi
     fi
+    limit=$(tries_of "$s")
+    if [ "$st" = done ] && [ -n "$limit" ]; then
+      [ "$(try_list "$s" | wc -l)" -le "$limit" ] || p "more than $limit tries"
+      last=$(try_list "$s" | tail -1); V=$(verify_commit "$s")
+      case $last in *" accept "*) [ -z "$V" ] || same_code "${last##* }" "$V" "$t" || p "the accept is for other code than was verified";;
+        *) p "done but no person answered accept to the latest try";; esac
+    fi
     # High risk (security, authorization, privacy, data loss, migration): one fresh subagent, as second
     # reader or as refuter, and refute probes. Any other floor or data task: a second reader line.
     if high_risk "$t"; then
-      human_reader "$t" || grep -viE '(no|not a|without a) fresh' "$t" |
+      human_reader "$t" || not_feedback "$t" | grep -viE '(no|not a|without a) fresh' |
         grep -qiE '(second reader|refuter?)( *\(| *= *)[^.;)]{0,40}fresh[ -]([a-z-]+ )?subagent' ||
         p "high-risk task without a fresh subagent as second reader or refuter; no subagent tool? a person reviews and logs 'second reader (human: <name>): <what they found>'"
       case $st in done) grep -qE '^probes: *none' "$t" && p "high-risk task verified without refute probes";; esac
@@ -416,5 +497,5 @@ audit)
     [ $tf = 0 ] && echo "ok $s ($st)"
   done
   exit $fail ;;
-*) sed -n '2,12p' "$0"; exit 1 ;;
+*) sed -n '2,13p' "$0"; exit 1 ;;
 esac

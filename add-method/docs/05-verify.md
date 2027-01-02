@@ -106,6 +106,17 @@ git commit -m "verify(transfer-own-accounts): PASS"
 
 A `HARD-STOP` leaves `status: build`. Fix it through Direction if you can — and put it at the top of the report either way. A security finding is never a `RISK-ACCEPTED`.
 
+## 6 · Feedback — one try
+
+With `tries:` set, show the proven result and stop. Record the person's own words:
+
+```bash
+$S feedback transfer-own-accounts accept Dana 'that is what I meant'
+$S feedback transfer-own-accounts again Dana 'refuse transfers between currencies'
+```
+
+`verify` commits a pass only after `accept` on the code as it was proven. After `again`, turn the words into a rule `(from: feedback 1)` with a check, `refreeze`, and build the next try. After three tries, stop and report.
+
 ## Common mistakes
 
 - **Shipping on plausibility.** Reading the diff, finding it reasonable, and writing PASS without the seal check, the fresh run and the residue read.

@@ -30,6 +30,8 @@ Every term the method uses, defined once.
 
 **Tier** — **T0** Quick · **T1** a task · **T2** a task touching security, authorization, privacy, money, data loss or migration. It sets how much evidence is asked for.
 
+**Try** — one proven result a person answers with `accept` or `again`. At most three per task, when `PROJECT.md` has `tries:`.
+
 **Frame** — size the work, pick the lane and tier. See [02](./02-the-flow.md).
 
 **Direct** — grounding in the code, then writing the task file's rules, assumptions, plan and checks, and reading it again with a counter-lens. See [03](./03-direction.md).

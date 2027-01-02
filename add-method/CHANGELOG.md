@@ -16,6 +16,9 @@ about a tie) and ADD 5 used 1.24x the tokens. What 5.0 adds is a seal that a scr
 
 
 ### Changed
+- **At most three tries, your feedback after each.** With `tries: 3` in PROJECT.md (new projects get it), the
+  agent stops when a result is proven. `seal.sh feedback` records your `accept` or `again`, `verify` needs the
+  accept, and there is no fourth try. Existing projects add the line to turn it on.
 - The book and front pages teach the six-beat loop.
 - The Refute step probes code that reads outside input at its boundary, whether or not a second reader ran.
 - `seal.sh prove` runs the seal check, your commands and the gates in one call and writes EVIDENCE;

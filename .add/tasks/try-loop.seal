@@ -1,0 +1,4 @@
+.add/tasks/try-loop.md
+.add/tasks/try-loop.red
+.add/tasks/try-loop.seal
+add-method/tests/test_seal_tries.py
