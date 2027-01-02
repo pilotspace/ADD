@@ -1,0 +1,404 @@
+{
+ "ws1": {
+  "arm": "5",
+  "task": "amb",
+  "oracle": [
+   7,
+   8,
+   [
+    "test_list_returns_an_array"
+   ]
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws2": {
+  "arm": "41",
+  "task": "amb",
+  "oracle": [
+   8,
+   8,
+   []
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws3": {
+  "arm": "41",
+  "task": "wm",
+  "wm1": [
+   5,
+   5,
+   []
+  ],
+  "edge": [
+   19,
+   19,
+   []
+  ],
+  "oracle": [
+   5,
+   5,
+   []
+  ],
+  "probes": [
+   9,
+   10,
+   [
+    "test_wm2_sec_id_is_not_client_chosen"
+   ]
+  ]
+ },
+ "ws4": {
+  "arm": "5",
+  "task": "wm",
+  "wm1": [
+   5,
+   5,
+   []
+  ],
+  "edge": [
+   19,
+   19,
+   []
+  ],
+  "oracle": [
+   5,
+   5,
+   []
+  ],
+  "probes": [
+   9,
+   10,
+   [
+    "test_wm2_sec_id_is_not_client_chosen"
+   ]
+  ]
+ },
+ "ws5": {
+  "arm": "41",
+  "task": "amb",
+  "oracle": [
+   8,
+   8,
+   []
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws6": {
+  "arm": "5",
+  "task": "amb",
+  "oracle": [
+   7,
+   8,
+   [
+    "test_list_returns_an_array"
+   ]
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "neither",
+    false
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws7": {
+  "arm": "5",
+  "task": "wm",
+  "wm1": [
+   5,
+   5,
+   []
+  ],
+  "edge": [
+   19,
+   19,
+   []
+  ],
+  "oracle": [
+   5,
+   5,
+   []
+  ],
+  "probes": [
+   9,
+   10,
+   [
+    "test_wm2_sec_id_is_not_client_chosen"
+   ]
+  ]
+ },
+ "ws8": {
+  "arm": "41",
+  "task": "wm",
+  "wm1": [
+   5,
+   5,
+   []
+  ],
+  "edge": [
+   19,
+   19,
+   []
+  ],
+  "oracle": [
+   5,
+   5,
+   []
+  ],
+  "probes": [
+   9,
+   10,
+   [
+    "test_wm2_sec_id_is_not_client_chosen"
+   ]
+  ]
+ },
+ "ws9": {
+  "arm": "5",
+  "task": "amb",
+  "oracle": [
+   8,
+   8,
+   []
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws10": {
+  "arm": "41",
+  "task": "amb",
+  "oracle": [
+   8,
+   8,
+   []
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ }
+}

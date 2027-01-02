@@ -29,6 +29,7 @@ PUBLISH = REPO / ".github" / "workflows" / "publish.yml"
 
 SHARED = {
     "skill/add/SKILL.md": b"# candidate skill\n",
+    "skill/add/scripts/seal.sh": b"#!/bin/sh\n",
     "skill/add/references/format.md": b"# candidate format\n",
     "personas/task-planner.md": b"# candidate persona\n",
     "personas-index/use-when.md": b"# candidate index\n",

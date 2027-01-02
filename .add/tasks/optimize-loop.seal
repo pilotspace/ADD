@@ -1,0 +1,4 @@
+.add/tasks/optimize-loop.md
+.add/tasks/optimize-loop.red
+.add/tasks/optimize-loop.seal
+add-method/tests/test_seal_prove.py

@@ -1,0 +1,7 @@
+.add/tasks/add-5-loop-skill.md
+.add/tasks/add-5-loop-skill.red
+.add/tasks/add-5-loop-skill.seal
+add-method/tests/test_add5_loop.py
+add-method/tests/test_reference_model.py
+add-method/tests/test_proof_check_kind.py
+add-method/tests/test_proof_gate_from_the_freeze.py

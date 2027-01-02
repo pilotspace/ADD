@@ -60,12 +60,14 @@ not "how many tests?". Modes:
 | E0 example | a readable Given/When/Then edge | wrong business meaning |
 | E1 acceptance | the rule exercised through the public seam | broken behavior end to end |
 | E2 property / metamorphic | a relation over many inputs or runs | cases nobody enumerated; nondeterminism |
+| E2 model | the rules restated in a few lines, replayed beside the code on random sequences (below) | bugs that need two operations to combine |
 | E3 contract | a consumer's expectation replayed on the provider | breaking another component |
 | E4 analyzer | a type checker, linter, security or architecture rule | structural and policy violations |
 | E5 mutation | mutate the code, expect a check to fail | hollow assertions |
 | E6 probe after build | written by a second reader after the code exists (§4) | overfitting the visible checks |
 | E7 regression | the relevant host suite | collateral damage |
 | E8 runtime | a monitor or canary after release (§10) | what no test environment shows |
+| E9 proof | a sealed theorem checked by a proof kernel (see Proof checks, below) | every input of its statement, not a sample |
 
 Every task has E1 and E7. Each rule touching a `risks:` item adds one mode that fails independently
 of the first, by risk:
@@ -79,9 +81,115 @@ of the first, by risk:
 | performance, resource | a measured ceiling check (time, memory, calls) |
 | AI / agent behavior | E2 metamorphic relations (§8) |
 | input handling, parsing | E2 generated inputs · E4 |
+| logic with too many cases to enumerate (state machines, protocols, permissions, codecs) | E9 proof of the invariant |
+
+### The ladder
+
+Take the lowest rung that covers the risk: examples with falsifiers, then a `model` check, then a proved model
+replayed on the code, then a proof of the running code. Each rung keeps the checks of the rungs below it, and the
+verdict's `trust:` line claims no more than the rung reached.
+
+### The `model` check
+
+Use it when a rule must hold across a sequence of operations — a status that moves, seats, balances,
+permissions, retries, undo — or when a fast version must equal a plain one. Skip it for a rule one call
+settles. One example per rule rarely meets the bug that needs two operations: in one invite fixture, six
+such examples caught 4 of 9 seeded bugs and the check below caught all 9.
+
+```python
+import random
+
+def model(expiry, seats, ops):
+    """The rules, restated from the task file. Shares no code with the build."""
+    revoked, members, replies = False, [], []
+    for name, *args in ops:
+        if name == "redeem":
+            user, now = args
+            ok = not revoked and now < expiry and user not in members and len(members) < seats
+            if ok:
+                members.append(user)
+            replies.append("joined" if ok else "refused")
+        else:
+            revoked = revoked or name == "revoke"
+            expiry = args[0] if name == "extend" else expiry
+            replies.append("done")
+    return replies
+
+def test_every_sequence_matches_the_model():
+    rng = random.Random(1)
+    for _ in range(20_000):
+        expiry, seats, small = rng.randint(0, 12), rng.randint(0, 4), lambda: rng.randint(0, 12)
+        ops = [rng.choice([("redeem", rng.randint(0, 4), small()), ("redeem", rng.randint(0, 4), small()),
+                           ("revoke",), ("extend", small())]) for _ in range(rng.randint(1, 12))]
+        invite = Invite(expiry, seats)                      # the real code, through its public seam
+        replies = [getattr(invite, name)(*args) for name, *args in ops]
+        assert replies == model(expiry, seats, ops), (expiry, seats, ops)
+```
+
+- **Small values collide.** Five users and twelve instants meet each other; random 64-bit ids never do.
+- **Break the build once** — let `extend` clear `revoked` — and see the check fail before you trust it.
+- **It is not a proof.** It samples: put the count and seed on the `trust:` line. And a model written by the
+  builder carries the same misreading as the code, so the second reader reads the model, and each boundary
+  keeps its own falsifier.
 
 A high-risk rule backed by one mode only is allowed — but say so as an ASSUMPTION
 (`A4 [which] R:EXPIRED relies on acceptance only → …`) so the reviewer sees the thin spot.
+
+### Proof checks (E9)
+
+A test samples inputs; a proof covers every input of its statement. A proof check seals a theorem
+at Direction, and Build has to prove it. It is worth its cost where enumerating cases fails: a state
+machine, a protocol, a permission rule, a parser or codec. Every task still has E1 and E7.
+
+**Layout.** Keep three kinds of file apart. The *vocabulary* (types) and the *statements* are check
+files and are sealed. A statement file imports nothing the build owns and takes the implementation
+as a parameter (`def C2 (verdict : Evidence → Outcome) : Prop := …`). Otherwise build code can
+define syntax that changes how a sealed statement parses. The *implementation* and the *proofs* are
+build-owned. At Direction the proofs are stubs (`theorem c2 : Contract.C2 Impl.verdict := sorry`),
+so the gate is red on the missing proof, not on a missing import.
+
+**Proof green** — five gates, in order. A gate you cannot run is not green.
+1. **Seal** — PLAN lists the build-owned files (implementation, proofs). Every other file in the proof
+   project is sealed: one changed or added since the freeze is red. A list of sealed files is not
+   enough, because Lake prefers an added `lakefile.lean` to the sealed `lakefile.toml`, and it can
+   point the build at a weakened copy of the contract. With `seal.sh`, give the directory that holds
+   only sealed files as a check path (`freeze <slug> '<check>' proof/spec/`): every file in it is then
+   sealed, added ones too. Keep build-owned files outside it; ignored build output does not count.
+2. **Kernel on** — no build-owned file sets `debug.skipKernelTC` (or the tool's equivalent).
+3. **Build** — `lake build` (Lean 4) or the verified build (Rattle) succeeds in a fresh directory
+   assembled from the freeze commit plus the committed build-owned files, so no other file reaches it.
+4. **Audit** — a sealed audit that imports only the proof assistant, loads the compiled environment
+   at run time, and for each check confirms two facts. (a) The proof's type *is* `Statement impl`,
+   by exact expression equality, so a proof of `True` under the sealed name is red. (b) Every axiom
+   it reaches is on an allowlist (Lean: `propext`, `Classical.choice`, `Quot.sound`). Use an
+   allowlist, never a denylist: Lean 4.33 turns each `native_decide` into a fresh axiom of its own,
+   which no list of known names catches. The audit walks the declarations itself, because Lean's
+   `collectAxioms` first reads a table stored in the `.olean` files, and the build wrote those.
+5. **Replay** — the kernel re-checks the compiled project: `leanchecker <Root>` (Lean, about a second on a
+   small project; `leanchecker --fresh <Root>` also re-checks the Lean library, minutes), or
+   `antt-core --show <NAME>` on a fresh cache (AnTT), which also prints the elaborated statement for
+   the second reader to compare with intent. Only this gate catches a declaration that skipped the kernel.
+
+These gates stop shortcuts, not hostile code: build files run code while they compile. Build
+untrusted code in a sandbox.
+
+**Model as oracle (the default).** Keep the product in its own language and prove a small model of the
+one rule that matters. (1) Prove the statements about the model. (2) Print the model's answer for
+every small input into a file. (3) Replay that file on the real code in the ordinary test suite, so
+CI needs no proof assistant. The file is sealed, and a check regenerates it from the model wherever
+the proof assistant is installed. A proof with no such comparison says nothing about the code. Name
+the bound (input size, kinds of input) in `residue:`.
+
+**Falsifier.** A kernel already refuses a wrong proof, so a proof check's falsifier is the *vacuous
+build*: an implementation that satisfies the other theorems trivially. For example, a verdict that
+always says HARD-STOP never PASSes wrongly. Each contract carries the theorem that refuses it
+("clean evidence must PASS").
+
+**Residue.** A proof about a model leaves model ↔ code as residue beyond that bound. A proof about the code itself (Rattle proves the
+x86 executable) narrows that gap to the tool's trusted base: Rattle trusts its front end (source →
+MIR) and is a research preview, unaudited, with known holes. Name the trusted base in `residue:`; a
+proof is never the only gate on a release.
+Designed and spiked in the ADD repository's pull request 238.
 
 ## 4 · Evidence the builder never saw
 
@@ -98,7 +206,9 @@ A high-risk rule backed by one mode only is allowed — but say so as an ASSUMPT
   checks, not the intent.
 
 Without subagents, do the probe step after a context break: reread only the task file, then write
-probes before rereading the code.
+probes before rereading the code. On high-risk work that is still self-review: end at
+RISK-ACCEPTED, and `seal.sh audit` stays red until a person reads the task and logs
+`second reader (human: <name>): <what they found>`. Never write that line for them.
 
 ## 5 · The regression floor
 
@@ -222,3 +332,18 @@ or a persona finds a real defect, the `lens:` and `probes:` lines in EVIDENCE sa
 | C10 historical immutability — closed history is linked, never rewritten | `fixes:`, rule 5 |
 | C11 tripwire — Quick becomes a Task when risk appears | Quick lane, "is a Task now" |
 | C12 economics — each control earns its cost | yield review (§12) |
+
+## 14 · The secure lifecycle, and where each practice lives
+
+The names follow NIST SSDF 1.1 (SP 800-218). This map shows where to look; it is not a compliance claim.
+
+| practice | where ADD holds it |
+|---|---|
+| PW.1 design to security requirements | Direct: each threat is a reject rule, `(from: threat: …)`; standing threats in `.add/specs/security.md` |
+| PW.4 reuse well-secured components | PLAN `deps:`; Build refuses an unplanned dependency, permission or secret |
+| PW.7, PW.8 review and test | Prove: PROJECT.md `gates:`, residue, refute probes, `trust:` |
+| PS.2, PS.3 release integrity and archive | Ship: artifact digest and SBOM beside the tag |
+| RV.1 to RV.3 respond and find root causes | Feed back: a `fixes:` task, why the checks missed it, a bound prevention |
+
+ADD's reviewer is the owner who asked for the work. Where policy needs a second qualified person, ADD does not
+supply one: say so in `trust:`.

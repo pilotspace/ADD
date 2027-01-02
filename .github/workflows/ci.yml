@@ -44,3 +44,29 @@ jobs:
         working-directory: add-method
         run: python3 -m pytest -q
 
+  # ADD's own seal, re-run outside the session that wrote it. The script comes from the base
+  # branch, so a branch cannot grade itself with its own edits to it.
+  seal-audit:
+    name: Seal audit
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Audit with the base branch's seal.sh
+        run: |
+          git checkout -q "$HEAD_SHA"
+          path=add-method/skill/add/scripts/seal.sh
+          if git cat-file -e "$BASE_SHA:$path" 2>/dev/null; then
+            git show "$BASE_SHA:$path" > "$RUNNER_TEMP/seal.sh"
+          else
+            echo "::warning::the base branch has no seal.sh; auditing with this branch's copy"
+            cp "$path" "$RUNNER_TEMP/seal.sh"
+          fi
+          test -s "$RUNNER_TEMP/seal.sh"
+          sh "$RUNNER_TEMP/seal.sh" audit "$BASE_SHA"

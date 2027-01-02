@@ -1,0 +1,4 @@
+.add/tasks/hard-benchmark.md
+.add/tasks/hard-benchmark.red
+.add/tasks/hard-benchmark.seal
+benchmark/tests/test_hard_workloads.py

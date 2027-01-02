@@ -1,0 +1,1 @@
+["negative_amount", "float_amount", "race_overdraft", "spend_others", "self_transfer", "global_key", "no_idempotency", "key_ignores_body", "read_any_transfer", "sender_refunds", "double_refund", "refund_overdraft", "mass_assign", "list_all", "read_any_account"]

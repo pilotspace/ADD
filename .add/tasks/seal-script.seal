@@ -1,0 +1,5 @@
+.add/tasks/seal-script.md
+.add/tasks/seal-script.red
+.add/tasks/seal-script.seal
+add-method/tests/test_seal_script.py
+add-method/tests/test_skill_only.py

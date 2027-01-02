@@ -1,0 +1,4 @@
+.add/tasks/pilot-seal-bugs.md
+.add/tasks/pilot-seal-bugs.red
+.add/tasks/pilot-seal-bugs.seal
+add-method/tests/test_seal_pilot_bugs.py

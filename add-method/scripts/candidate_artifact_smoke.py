@@ -26,7 +26,7 @@ MANAGED = (".claude/skills/add", ".add/personas-teacher", ".add/personas-index",
            ".add/personas", ".add/PROJECT.md", ".add/.gitignore", "CLAUDE.md", "AGENTS.md")
 SHARED_ARCHIVE_ROOTS = ("skill/add/", "personas/", "personas-index/", "personas-teacher/")
 REQUIRED = ("skill/add/SKILL.md", "skill/add/references/format.md",
-            "personas-index/use-when.md")
+            "skill/add/scripts/seal.sh", "personas-index/use-when.md")
 REQUIRED_TREES = ("personas/", "personas-teacher/")
 PREVIOUS_REQUIRED = ("skill/add/SKILL.md",)
 RETIRED_ROOTS = ("tooling/", "agents/")     # 4.0 ships no engine and no agent roster

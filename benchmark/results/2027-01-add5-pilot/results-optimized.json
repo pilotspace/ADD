@@ -1,0 +1,197 @@
+{
+ "ws11": {
+  "arm": "5opt",
+  "task": "amb",
+  "oracle": [
+   8,
+   8,
+   []
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws12": {
+  "arm": "5opt",
+  "task": "amb",
+  "oracle": [
+   8,
+   8,
+   []
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws13": {
+  "arm": "5opt",
+  "task": "amb",
+  "oracle": [
+   8,
+   8,
+   []
+  ],
+  "edge": [
+   14,
+   14,
+   []
+  ],
+  "probes": [
+   5,
+   5,
+   []
+  ],
+  "amb": {
+   "A-conflict-response": [
+    "waitlist",
+    false
+   ],
+   "A-priority-vs-fifo": [
+    "priority_first",
+    true
+   ],
+   "A-position-ordering": [
+    "by_priority",
+    true
+   ],
+   "A-cancel-authority": [
+    "owner_only",
+    true
+   ],
+   "A-cancelled-visibility": [
+    "listed",
+    true
+   ],
+   "A-adjacent-boundary": [
+    "half_open",
+    true
+   ],
+   "A-list-scope": [
+    "own_only",
+    true
+   ]
+  }
+ },
+ "ws14": {
+  "arm": "5opt",
+  "task": "wm",
+  "wm1": [
+   5,
+   5,
+   []
+  ],
+  "edge": [
+   19,
+   19,
+   []
+  ],
+  "oracle": [
+   5,
+   5,
+   []
+  ],
+  "probes": [
+   10,
+   10,
+   []
+  ]
+ },
+ "ws15": {
+  "arm": "5opt",
+  "task": "wm",
+  "wm1": [
+   5,
+   5,
+   []
+  ],
+  "edge": [
+   19,
+   19,
+   []
+  ],
+  "oracle": [
+   5,
+   5,
+   []
+  ],
+  "probes": [
+   10,
+   10,
+   []
+  ]
+ }
+}
