@@ -1,7 +1,7 @@
 ---
 type: Task
 title: the book and front pages teach the six-beat loop
-status: build
+status: done
 milestone: add-5-loop
 kind: docs
 risks: [false-assurance]
@@ -45,3 +45,10 @@ probes: none — documentation
 trust: no reader outside this session has reviewed the prose
 lens: self only
 verdict: PASS
+<!-- proof -->
+proved: 1831550a · 2027-01-02T07:39:27Z
+  REFREEZE add/book-six-beats/refreeze-1: refreeze(book-six-beats): weakens — release 5.0: the note names the version
+  seal: intact book-six-beats (freeze b6ecf079, last seal point f40ffa82)
+  `cd add-method && python3 -m pytest -q tests/book/test_book_loop.py` → exit 0 · 4 passed in 0.02s
+  gates: none declared
+<!-- /proof -->
