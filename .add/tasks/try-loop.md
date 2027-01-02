@@ -1,7 +1,7 @@
 ---
 type: Task
 title: at most three tries, a person's feedback after each
-status: build
+status: done
 milestone: add-5-loop
 kind: feature
 risks: [false-assurance]
@@ -42,6 +42,19 @@ deps: none
 - C6 covers: M3 · acceptance · ::test_the_skill_teaches_the_loop · falsifier: only the script knows
 
 ## LOG
+second reader (fresh subagent): reproduced stranded and stale accepts, forged try commits, CRLF audit bypass and an uncommitted limit lift; fixed in 649713f2 with checks in refreeze-1
+residue: a typed `feedback` or `proved:` line can be forged by the agent (review catches it); a new task starts a new count; after three rejections only HARD-STOP can be recorded
+sample project: three rejections stopped and refused a fourth; an accepted try reached RISK-ACCEPTED (stand-in reviewer, not a real person)
 second reader (self): the agent can still type a name and words itself; the script cannot tell. Counting proofs would punish ordinary re-proving, so a try is counted when a person answers it.
 
 ## EVIDENCE
+<!-- proof -->
+proved: 649713f2 · 2027-01-02T17:27:29Z
+  REFREEZE add/try-loop/refreeze-1: refreeze(try-loop): keeps — adds checks for the holes the second reader reproduced
+  seal: intact try-loop (freeze b196e27c, last seal point 73f8f09f)
+  `cd add-method && python3 -m pytest -q tests/test_seal_tries.py` → exit 0 · 14 passed in 99.96s (0:01:39)
+  `cd add-method && python3 -m pytest -q` → exit 0 · 428 passed, 2 skipped in 515.33s (0:08:35)
+  `python3 -m pytest -q benchmark/tests` → exit 0 · 563 passed, 17 skipped in 290.01s (0:04:50)
+  gates: none declared
+<!-- /proof -->
+verdict: RISK-ACCEPTED
