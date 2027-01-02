@@ -39,3 +39,9 @@ refreeze: the user asked to release 5.0, so the note names 5.0 instead of saying
 second reader (self): phrase checks cannot tell whether the prose is right; each changed claim is read against SKILL.md by hand. The release note must come out when 5.0 ships.
 
 ## EVIDENCE
+consumers: the Pages site publishes docs/ from main
+residue: phrase checks cannot tell whether prose is right; claims were read against SKILL.md by hand
+probes: none — documentation
+trust: no reader outside this session has reviewed the prose
+lens: self only
+verdict: PASS

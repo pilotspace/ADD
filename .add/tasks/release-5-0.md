@@ -34,3 +34,9 @@ rollback: a published version cannot be replaced; ship 5.0.1
 second reader (self): 4.1.1 was never tagged, so its changelog heading would claim a release that does not exist; the test for it pins 4.1.1 in pyproject and must lose that pin. Seals made by hand in 4.x show as LEGACY in audit and are not re-checked.
 
 ## EVIDENCE
+consumers: npm and PyPI installers; publish gate reproduced locally on 5.0.0 with upgrade from 4.1.0 → PASS
+residue: compatibility — hand-sealed 4.x tasks show LEGACY and are not re-checked; the 4.1.1 test lost its version pin
+probes: upgrade a 4.1.0 install by pip → 5.0.0 skill and seal.sh present, a file under .add/ kept
+trust: registry publication and Windows or macOS installs not run; no accuracy gain over 4.1 is shown
+lens: self only
+verdict: RISK-ACCEPTED
