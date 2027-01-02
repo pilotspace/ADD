@@ -55,6 +55,8 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] Exactly one verdict in `## EVIDENCE` — `PASS`, `RISK-ACCEPTED` (non-security, with reason and owner) or `HARD-STOP` — and the `verify(<slug>): <verdict>` commit made.
 - [ ] A security finding is a `HARD-STOP` at the top of the report.
 
+- [ ] With `tries:` set, each result was shown to a person and their words recorded; no fourth try.
+
 ## Ship, then Learn and report
 
 - [ ] Only commits whose tasks are verified are tagged; risky tasks name what to watch.

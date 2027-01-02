@@ -39,7 +39,8 @@ An Explore task uses the same `freeze` and `verify` commits; its `## FINDINGS` a
 | `$S refreeze <slug> '<check>' '<keeps or weakens> — <why>' <files...>` | re-proves red and re-seals | a loosening with no `--approved-by` |
 | `$S check <slug>` | compares the sealed files with the last seal point | a changed sealed file |
 | `$S prove <slug> '<check>' '<regression>'` | checks the seal, runs the commands and `gates:`, writes `## EVIDENCE` | uncommitted or hidden files |
-| `$S verify <slug> PASS` (or `RISK-ACCEPTED`, `HARD-STOP`) | commits the verdict | a pass after a refused proof, or with a broken seal |
+| `$S feedback <slug> accept` (or `again`) ` <person> '<words>'` | records a person's answer to a proven try, commits `try(<slug>)` | an unproven try, a second answer to it, a fourth try, a proxy |
+| `$S verify <slug> PASS` (or `RISK-ACCEPTED`, `HARD-STOP`) | commits the verdict | a pass after a refused proof, with a broken seal, or with no `accept` when `tries:` is set |
 | `$S audit <base>` | re-checks every task on a branch, for CI | a broken seal, a high-risk task with no reader, a loosening no person approved |
 
 Exit codes: 0 fine, 1 wrong usage, 2 refused, 3 seal broken. The script stops shortcuts, not a hostile author. Push the `add/<slug>/*` tags if you squash merge, or old seals cannot be re-checked.

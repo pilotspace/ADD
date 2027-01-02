@@ -35,16 +35,24 @@ flowchart LR
   P --> H["Ship<br/>release · watch · lessons"]
   B -. "a rule was wrong → refreeze" .-> D
   P -. "a probe breaks it" .-> B
+  P -. "again (at most 3 tries)" .-> D
   H -. "escapes and findings" .-> D
 ```
 
 > **Solid arrows are the forward path** — you never open a beat before its input exists. **Dashed arrows are backward correction**. A build that shows a rule was wrong goes back to Direct and lands as a `refreeze(<slug>)` commit. That is the loop working ([principle 4](./01-principles.md)), and git history shows it.
 
-## Nobody approves in the middle
+## Three tries, a person after each
 
-Earlier versions of ADD stopped the run at the freeze for a human signature. 4.0 does not. The agent routes, seals, builds and verifies on its own, and the human reviews the finished work: the session report puts any `HARD-STOP` first, then lists per task the goal, the verdict, the freeze commit, the evidence and **every assumption the agent took**. Disagreeing is easy — the report says exactly which reading was taken and what it would cost if wrong.
+No one approves the plan up front: the agent routes, seals, builds and proves on its own. Then it stops and shows the proven result. That is one **try**, and a person answers it:
 
-This is not less review. It is review aimed at the right thing: a person reads the decisions and the evidence once, at the end, instead of approving a draft before anything has been proven.
+- **accept** — the agent records the verdict and may ship.
+- **again**, with what should change — their words become a rule with a check, the task is re-sealed, and the next try starts.
+
+There are **at most three tries**. After the third the agent stops and reports what still fails; the task stays open. Start a new task, or drop it.
+
+`tries: 3` in `PROJECT.md` turns this on, and new projects get it. The limit is copied into the task when it is sealed, so editing the file later does not lift it. With nobody there, the task waits as it is. Quick changes (T0) do not stop.
+
+The seal script records each answer with `$S feedback` and refuses a pass without an `accept` for the current code. It cannot tell who typed the answer: an agent that writes feedback for a person is breaking the method, and review is what catches it.
 
 ## Many tasks: listed up front, written just in time
 
@@ -72,7 +80,7 @@ Each beat produces what the next one needs.
 | Frame | sizes the request, picks the tier | sets the goal |
 | Direct and Seal | grounds itself, writes rules, assumptions and checks, runs them red, seals | later reads the assumptions |
 | Build | codes to green inside scope | approves any loosening of the seal |
-| Prove | proves the seal, runs fresh, reads residue, refutes, writes the verdict | reads the evidence; owns the response to any `HARD-STOP` |
+| Prove | proves the seal, runs fresh, reads residue, refutes, writes the verdict | answers each try: accept, or again; owns any `HARD-STOP` |
 | Ship | tags proven commits, records lessons | decides releases, and which lessons become binding |
 
 ## What survives, and what is disposable

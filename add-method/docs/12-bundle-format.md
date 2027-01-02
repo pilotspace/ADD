@@ -31,6 +31,7 @@ goal: <one line — what this project is for>
 invariants:                  # bind every change, Quick included; [] when none yet
   - <a property no change may break>
 test_cmd: <the full suite command>
+tries: 3                      # a person answers each try; no fourth (omit to turn off)
 gates:                       # security commands Prove runs; [] when there are none
   - <secret scan, static analysis, dependency audit>
 stage: prototype | mvp | production
