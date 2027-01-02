@@ -2,7 +2,7 @@
 
 ### A practical book on building software when AI writes the code
 
-**Edition:** 4.0 · **Type:** Methodology + operating manual
+**Edition:** 5.0 · **Type:** Methodology + operating manual
 
 ---
 
@@ -12,7 +12,7 @@ This is a guide to **ADD (AI-Driven Development)**: a way of building software i
 
 The method's center in one sentence: **the agent is the hands; ADD is the memory, judgment and conscience — the part of the team that survives when the context window doesn't.** What is true so far, what was promised, and what must never be traded away live as plain files in the repository, sealed by git, not in a conversation. A fresh session loses nothing.
 
-ADD 4.0 is **one skill file** the agent follows. There is no engine, no CLI and no approval step. The tools are the ones every project already has: files, git, and the project's own test command. The human reviews the work after it is done, from a report that lists every assumption the agent took.
+ADD 5.0 is **one skill file and one seal script**. There is no engine and no approval step for ordinary work; only loosening a sealed check needs a person. The tools are the ones every project already has: files, git, and the project's own test command. The human reviews the work after it is done, from a report that lists every assumption the agent took.
 
 **What it measurably buys Claude Code** — stronger tests, a floor that always holds, evidence you can re-run, and what that costs — is shown in [an animated tour of the 4.0 benchmark](./add-value.html). **The latest result, in plain words for anyone:** [ADD vs plain Claude Code on 300 real bugs](./add-results.html). The same request run both ways, vanilla Claude Code and Claude Code + ADD, plays side by side in [the two flows](./add-vs-vanilla.html).
 
@@ -61,6 +61,7 @@ For every change worth a contract, before any production code is written, the ag
 - [16 · Releasing](./16-releasing.md)
 - [17 · Components — monorepo and multi-repo](./17-components.md)
 - [20 · What changed in 4.0 — migrating from 3.x](./20-whats-new-in-4.md)
+- [21 · What changed in 5.0 — migrating from 4.x](./21-whats-new-in-5.md)
 
 **Appendices**
 - [Appendix C · Glossary](./appendix-c-glossary.md)

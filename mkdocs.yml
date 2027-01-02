@@ -90,6 +90,7 @@ nav:
       - "16 · Releasing": 16-releasing.md
       - "17 · Components — monorepo and multi-repo": 17-components.md
       - "20 · What changed in 4.0 — migrating from 3.x": 20-whats-new-in-4.md
+      - "21 · What changed in 5.0 — migrating from 4.x": 21-whats-new-in-5.md
   - Appendices:
       - "Appendix C · Glossary": appendix-c-glossary.md
       - "Appendix D · The worked example, end to end": appendix-d-worked-example.md

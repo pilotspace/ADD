@@ -1,6 +1,6 @@
 # Appendix C · Glossary
 
-[← 20 What changed in 4.0](./20-whats-new-in-4.md) · [Contents](./README.md) · Next: [Appendix D Worked example →](./appendix-d-worked-example.md)
+[← 21 What changed in 5.0](./21-whats-new-in-5.md) · [Contents](./README.md) · Next: [Appendix D Worked example →](./appendix-d-worked-example.md)
 
 Every term the method uses, defined once.
 
