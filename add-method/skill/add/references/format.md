@@ -28,6 +28,7 @@ test_cmd: <the full suite command>
 gates:                       # security commands Prove runs; [] when the project has none yet
   - <secret scan · static analysis · dependency audit>
 floor_paths: []              # paths whose change is always a floor task
+tries: 3                      # a person answers each try; no fourth (1-3; omit to turn off)
 stage: prototype | mvp | production
 ---
 ## CARD

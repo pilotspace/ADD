@@ -5,6 +5,7 @@
 #   sh seal.sh refreeze <slug> '<check cmd>' '<why>' <check files...> [--approved-by <name>]
 #   sh seal.sh check    <slug>
 #   sh seal.sh prove    <slug> '<cmd>'...              # seal check + cmds + PROJECT.md gates, recorded in EVIDENCE
+#   sh seal.sh feedback <slug> accept|again <person> '<words>'   # a person's answer to a proven try
 #   sh seal.sh verify   <slug> PASS|RISK-ACCEPTED|HARD-STOP
 #   sh seal.sh audit    [<base ref>]           # CI: every task this branch touched since <base>
 #
@@ -94,8 +95,10 @@ run_red() {  # $1 check cmd $2 out file $3 label → 0 when red for the right re
   return 0
 }
 
-commit() {  # $1 message
-  if [ -n "${SEAL_TRAILERS:-}" ]; then git commit -qm "$1" -m "$SEAL_TRAILERS"; else git commit -qm "$1"; fi
+commit() {  # $1 message $2 optional body
+  set -- -m "$1" ${2:+-m "$2"}
+  [ -z "${SEAL_TRAILERS:-}" ] || set -- "$@" -m "$SEAL_TRAILERS"
+  git commit -q "$@"
 }
 plain_path() {  # $1 a file or directory to seal → relative to the repo root, one spelling
   q=$1
@@ -178,6 +181,26 @@ resealed() {  # $1 slug $2 verify commit $3 path → 0 when only other tasks' se
     ! echo "$subjects" | grep -qE "^(re)?freeze\($1\)"
 }
 
+# Tries: `tries:` in PROJECT.md is copied into the freeze commit, so a later edit cannot lift it.
+# A try is one proof a person answered. Each answer is a try(<slug>) commit and an add/<slug>/try-<n> tag.
+project_tries() {
+  awk 'NR>1 && /^---[ \t]*$/{exit} /^tries:/{sub(/^tries:/,""); sub(/#.*/,""); gsub(/[ \t]/,""); print ($0=="" ? "?" : $0); exit}' .add/PROJECT.md 2>/dev/null
+}
+tries_of() {  # $1 slug → the limit fixed at freeze, empty when the task has none
+  f=$(point_commit "$1" freeze 2>/dev/null); [ -n "$f" ] && git log -1 --format=%B "$f" | sed -n 's/^Tries: *//p' | head -1
+}
+try_list() {  # $1 slug → "<n> accept|again <sha>", oldest first
+  { git log --format=%s
+    for tg in $(git tag -l "add/$1/try-*"); do git log -1 --format=%s "$tg"; done
+  } | awk -v p="try($1): " 'index($0,p)==1 {print substr($0, length(p)+1)}' | sed 's/ @/ /' | sort -u -k1,1n -k2
+}
+proof_sha() { sed -n 's/^proved: \([0-9a-f][0-9a-f]*\) .*/\1/p' "$1" 2>/dev/null | tail -1; }
+same_code() { git diff --quiet "$1" "$2" -- . ':(exclude).add' 2>/dev/null; }   # code, not the bundle
+accepted() {  # $1 slug $2 task → 0 when the latest try was accepted, on this proof, and the code is still that code
+  set -- "$(try_list "$1" | tail -1)" "$(proof_sha "$2")"
+  case $1 in *" accept "*) [ -n "$2" ] && same_code "${1##* }" "$2" && same_code "$2" HEAD && [ -z "$(uncommitted)" ];; *) return 1;; esac
+}
+
 cmd=${1:-}; [ $# -gt 0 ] && shift
 case $cmd in
 freeze)
@@ -193,6 +216,8 @@ freeze)
   [ -n "$checks" ] || die 1 "name at least one check file"
   is_floor "$t" && ! has_reader "$t" &&
     die 2 "refused: floor task without a second reader. Reread it with the counter-lens, then log 'second reader (self): <what you found>' (or '(fresh subagent)') under ## LOG"
+  tries=$(project_tries)
+  case $tries in ""|1|2|3) ;; *) die 2 "refused: tries: in PROJECT.md must be 1, 2 or 3";; esac
   red=".add/tasks/$slug.red"; : >"$red"
   run_red "$chk" "$red" "freeze"; r=$?
   [ $r = 2 ] && { rm -f "$red"; die 2 "refused: the checks pass — a seal needs them red"; }
@@ -204,7 +229,7 @@ freeze)
   # shellcheck disable=SC2086
   git add "$t" "$red" ".add/tasks/$slug.seal" $checks $stubs &&
     git diff --cached --name-only --diff-filter=A | grep -E "$BUILD_OUTPUT" | while IFS= read -r f; do git rm -q --cached -- "$f"; done
-  commit "freeze($slug): ${goal:-sealed}" \
+  commit "freeze($slug): ${goal:-sealed}" "${tries:+Tries: $tries}" \
     && git tag "add/$slug/freeze" && echo "sealed $slug at $(git rev-parse --short HEAD)" ;;
 refreeze)
   [ $# -ge 3 ] || die 1 "usage: refreeze <slug> '<check>' '<why>' [<check files>...] [--approved-by <name>]"
@@ -312,6 +337,10 @@ prove)
   [ $# -ge 1 ] || die 1 "usage: prove <slug> ['<cmd>'...]"
   slug=$1; shift; t=$(task "$slug")
   grep -q '^## EVIDENCE' "$t" 2>/dev/null || die 1 "$t has no ## EVIDENCE section"
+  limit=$(tries_of "$slug")
+  if [ -n "$limit" ] && [ "$(try_list "$slug" | wc -l)" -ge "$limit" ] && ! accepted "$slug" "$t"; then
+    die 2 "refused: all $limit tries are used; stop and report what still fails"
+  fi
   unprove "$t"   # a run that fails must not leave an older pass looking current
   mark=$(mktemp); printf '<!-- proof -->\nprove refused: no proof of this task yet\n<!-- /proof -->\n' >"$mark"; place "$mark" "$t"   # stays until a run succeeds
   clean() { d=$(uncommitted); [ -z "$d" ] || { printf '%s\n' "$d" | head -10 >&2; die 2 "refused: commit first ($1); a proof is about a commit"; }; }
@@ -344,11 +373,37 @@ prove)
   clean "a command changed it"
   unprove "$t"; place "$block" "$t"
   cat "$block"; rm -f "$block" "$gl" ;;
+feedback)
+  [ $# -eq 4 ] && [ -n "$4" ] || die 1 "usage: feedback <slug> accept|again <person> '<their words>'"
+  slug=$1 answer=$2 who=$3 words=$4; t=$(task "$slug")
+  case $answer in accept|again) ;; *) die 1 "the answer is accept or again";; esac
+  one_line "$who" "the name"; one_line "$words" "the words"
+  person "$who" || die 2 "refused: feedback comes from a named person, not '$who'; never write it for them"
+  [ -n "$(point_commit "$slug" freeze 2>/dev/null)" ] || die 1 "$slug was never frozen"
+  d=$(uncommitted); [ -z "$d" ] || die 2 "refused: commit first; feedback is about a commit"
+  sha=$(proof_sha "$t")
+  { [ -n "$sha" ] && ! grep -q '^prove refused:' "$t" && same_code "$sha" HEAD; } || die 2 "refused: feedback answers a proven try; run prove on this code first"
+  limit=$(tries_of "$slug"); n=$(try_list "$slug" | wc -l); n=$((n + 1))
+  last=$(try_list "$slug" | tail -1)
+  [ -z "$last" ] || ! same_code "${last##* }" "$sha" || die 2 "refused: this try already has its answer"
+  [ -z "$limit" ] || [ "$n" -le "$limit" ] || die 2 "refused: all $limit tries are used; stop and report what still fails"
+  line=$(mktemp); printf 'try %s · %s (human: %s) · %s: %s\n' "$n" "$answer" "$who" "$sha" "$words" >"$line"
+  grep -q '^## LOG' "$t" || printf '\n## LOG\n' >>"$t"
+  awk -v lf="$line" 'function put(){while((getline l < lf)>0) print l} /^## /{if(on){put(); on=0}} {print} /^## LOG/{on=1} END{if(on) put()}' "$t" >"$t.tmp" && mv "$t.tmp" "$t"
+  rm -f "$line"
+  git add "$t" && commit "try($slug): $n $answer @$sha" && git tag -f "add/$slug/try-$n" >/dev/null || die 1 "cannot record the answer"
+  echo "recorded try $n: $answer"
+  if [ "$answer" = again ]; then
+    if [ -n "$limit" ] && [ "$n" -ge "$limit" ]; then echo "that was try $n of $limit: stop, and report what still fails"
+    else echo "make the feedback a rule and a check (refreeze), then build try $((n + 1))"; fi
+  fi ;;
 verify)
   [ $# -eq 2 ] || die 1 "usage: verify <slug> PASS|RISK-ACCEPTED|HARD-STOP"
   slug=$1 v=$2; t=$(task "$slug")
   sh "$0" check "$slug" >/dev/null || [ "$v" = HARD-STOP ] || die 3 "the seal is broken: run check; the verdict can only be HARD-STOP"
   [ "$v" = HARD-STOP ] || ! grep -q '^prove refused:' "$t" || die 2 "refused: the last prove failed; fix it and prove again"
+  [ "$v" = HARD-STOP ] || [ -z "$(tries_of "$slug")" ] || accepted "$slug" "$t" ||
+    die 2 "refused: no person accepted this try; ask for feedback, then: feedback $slug accept <name> '<words>'"
   grep -qE "^(- )?verdict: $v" "$t" || die 1 "write ## EVIDENCE with 'verdict: $v' first"
   case $v in PASS|RISK-ACCEPTED) set_status "$t" build done;; HARD-STOP) :;; *) die 1 "bad verdict $v";; esac
   git add "$t"; [ -d ".add/probes/$slug" ] && git add ".add/probes/$slug"
@@ -402,6 +457,13 @@ audit)
         [ -n "$(verify_commit "$s")" ] || p "done without a verify($s) commit"
       fi
     fi
+    limit=$(tries_of "$s")
+    if [ "$st" = done ] && [ -n "$limit" ]; then
+      [ "$(try_list "$s" | wc -l)" -le "$limit" ] || p "more than $limit tries"
+      last=$(try_list "$s" | tail -1); V=$(verify_commit "$s")
+      case $last in *" accept "*) [ -z "$V" ] || same_code "${last##* }" "$V" || p "the accept is for other code than was verified";;
+        *) p "done but no person answered accept to the latest try";; esac
+    fi
     # High risk (security, authorization, privacy, data loss, migration): one fresh subagent, as second
     # reader or as refuter, and refute probes. Any other floor or data task: a second reader line.
     if high_risk "$t"; then
@@ -416,5 +478,5 @@ audit)
     [ $tf = 0 ] && echo "ok $s ($st)"
   done
   exit $fail ;;
-*) sed -n '2,12p' "$0"; exit 1 ;;
+*) sed -n '2,13p' "$0"; exit 1 ;;
 esac
