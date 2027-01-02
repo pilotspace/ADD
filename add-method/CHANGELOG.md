@@ -6,7 +6,23 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
+## [4.1.1] — 2027-01-01
+
+Update an existing install by running the installer again.
+
 ### Fixed
+- **Re-running the installer keeps your text in `CLAUDE.md` and `AGENTS.md`.** A stray end marker, or
+  prose that quotes both markers, could make a re-run delete or overwrite your own lines. Now only a
+  marker at the start of a line counts, and only the last whole block is replaced. The npm and pip
+  installers also agree on what an empty file is. If you indented the block by hand, a second block is
+  now added below it.
+- **The seal check no longer passes without a freeze.** When no `freeze(<slug>)` commit was found, the
+  command compared HEAD with a clean working tree and passed. It now needs the freeze, and a missing
+  freeze or any diff is a HARD-STOP.
+- **A commit body can no longer move the seal.** The lookup searched whole commit messages, so a later
+  commit that only mentioned `freeze(<slug>)` became the seal. It now reads commit subjects only. After
+  a squash merge the freeze commit is gone, so the check fails there instead of passing on another
+  commit.
 - **The plugin installs in Claude Desktop and on claude.ai.** Adding `pilotspace/ADD` as a
   marketplace there failed validation, because claude.ai refuses a plugin that has files in `bin/`.
   The npm launcher moved from `bin/cli.js` to `npm/cli.js`. `npx @pilotspace/add` works as before.
