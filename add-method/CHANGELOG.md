@@ -6,9 +6,17 @@ All notable changes to the ADD method (`@pilotspace/add` on npm,
 
 ## [Unreleased]
 
-Not yet compared with 4.1 on cost or on bugs caught.
+## [5.0.0] — 2027-01-02
+
+**Upgrading from 4.x:** run `npx @pilotspace/add@latest update` or `pipx run pilotspace-add update`. Your
+`.add/` files are left as they were. See the book, chapter 21.
+
+Measured against 4.1 on twelve builds: no accuracy gain is shown (hidden tests tied, a blind review was
+about a tie) and ADD 5 used 1.24x the tokens. What 5.0 adds is a seal that a script and CI check.
+
 
 ### Changed
+- The book and front pages teach the six-beat loop.
 - The Refute step probes code that reads outside input at its boundary, whether or not a second reader ran.
 - `seal.sh prove` runs the seal check, your commands and the gates in one call and writes EVIDENCE;
   the skill asks for one-line judgements, one task per request and fewer refreezes.
@@ -28,10 +36,6 @@ Not yet compared with 4.1 on cost or on bugs caught.
   `trust:` in EVIDENCE; `keeps` or `weakens` on a refreeze.
 - A `model` check for rules that span operations, and proof checks with Lean 4 gates.
 
-## [4.1.1] — 2027-01-01
-
-Update an existing install by running the installer again.
-
 ### Fixed
 - **Re-running the installer keeps your text in `CLAUDE.md` and `AGENTS.md`.** A stray end marker, or
   prose that quotes both markers, could make a re-run delete or overwrite your own lines. Now only a
@@ -48,6 +52,8 @@ Update an existing install by running the installer again.
 - **The plugin installs in Claude Desktop and on claude.ai.** Adding `pilotspace/ADD` as a
   marketplace there failed validation, because claude.ai refuses a plugin that has files in `bin/`.
   The npm launcher moved from `bin/cli.js` to `npm/cli.js`. `npx @pilotspace/add` works as before.
+
+These fixes were prepared as 4.1.1, which was never published.
 
 ## [4.1.0] — 2026-10-07
 

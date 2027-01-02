@@ -31,6 +31,8 @@ goal: <one line — what this project is for>
 invariants:                  # bind every change, Quick included; [] when none yet
   - <a property no change may break>
 test_cmd: <the full suite command>
+gates:                       # security commands Prove runs; [] when there are none
+  - <secret scan, static analysis, dependency audit>
 stage: prototype | mvp | production
 ---
 ## CARD
@@ -72,6 +74,8 @@ why: support saw week-old sessions still acting after password resets
 strategy: compare against a clock port, not the wall clock
 check: pytest tests/auth/test_session_expiry.py
 regression: pytest
+deps: none
+observes: R:EXPIRED → auth_refused_total{reason="expired"} · alert if 0 for 24h after rollout
 
 ## CHECKS
 - C1 covers: M1 · acceptance · tests/auth/test_session_expiry.py::test_live_session_accepted
@@ -86,23 +90,26 @@ seal: git diff 3f2a91c 8be0d44 -- .add/tasks/session-expiry.md tests/auth/test_s
 check: `pytest tests/auth/test_session_expiry.py` → exit 0 · 2 passed
 regression: `pytest` → exit 0 · 318 passed
 residue: security — refusal leaks no session id; concurrency — n/a; architecture — clock port only
+trust: one server clock assumed; no gates: in PROJECT.md
 refute: expires_at = now + 1ms → accepted; now - 1ms → refused · held
 verdict: PASS
 ```
 
 | section | job | written |
 |---|---|---|
-| `## CARD` | the goal and why, in two lines | Direction |
-| `## RULES` | `M<n>` Musts and `R:<CODE>` Rejects, each citing its source | Direction |
-| `## ASSUMPTIONS` | `A<n> [<dim>]` — every silence filled, with its cost if wrong | Direction |
-| `## PLAN` | strategy, the `check:` and `regression:` commands | Direction |
-| `## CHECKS` | `C<n> covers: <ids> · <mode> · <test id>` | Direction |
+| `## CARD` | the goal and why, in two lines | Direct |
+| `## RULES` | `M<n>` Musts and `R:<CODE>` Rejects, each citing its source | Direct |
+| `## ASSUMPTIONS` | `A<n> [<dim>]` — every silence filled, with its cost if wrong | Direct |
+| `## PLAN` | strategy, the `check:` and `regression:` commands | Direct |
+| `## CHECKS` | `C<n> covers: <ids> · <mode> · <test id>` | Direct |
 | `## LOG` | why the contract changed | only in a `refreeze(<slug>)` commit |
-| `## EVIDENCE` | seal, runs, residue, refute, verdict | once, at Verify |
+| `## EVIDENCE` | seal, runs, gates, residue, probes, `trust:`, `lens:`, verdict | once, at Prove |
+
+Beside the task file, `seal.sh` keeps `<slug>.seal` (the sealed paths) and `<slug>.red` (the failing run the seal rests on). Commit both.
 
 Rules for the lifecycle:
 
-- `status:` moves `direction → build` in the freeze commit and `build → done` in the verify commit. A `HARD-STOP` leaves it at `build`. A `dropped` task carries `dropped: <reason>` in its CARD.
+- `status:` moves from `direction` to `build` in the freeze commit, and from `build` to `done` in the verify commit. A `HARD-STOP` leaves it at `build`. A `dropped` task carries `dropped: <reason>` in its CARD.
 - `## EDGES` is optional: `E<n> Given <state> · When <action> · Then <result>` — readable examples. A written edge needs a check that covers it.
 - An explore task (`kind: explore`) carries `## QUESTIONS`, `## BUDGET` and `## FINDINGS` instead of RULES and CHECKS — see [19 · Explore](./19-dynamic-workflow.md).
 - `gives:` lists the surfaces other code depends on; `needs:` cites another task's surfaces. When a sealed `gives:` changes, every task that `needs:` it is re-verified.

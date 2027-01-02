@@ -44,9 +44,9 @@ not-when: work with no authorization surface → build-craftsman
 
 ## Apply — load the one that fits
 
-Before Direction or Verify, the agent reads the `use-when:` and `not-when:` lines and loads the persona that fits the task; none fits, it proceeds without one. The lens shapes *how carefully* the beat is done: which surfaces the assumption sweep presses on, which residue it reads hardest, which refute probes it tries.
+Before Direct or Prove, the agent reads the `use-when:` and `not-when:` lines and loads the persona that fits the task; none fits, it proceeds without one. The lens shapes *how carefully* the beat is done: which surfaces the assumption sweep presses on, which residue it reads hardest, which refute probes it tries.
 
-▶ For the transfer task, `security-reviewer` fits at Verify: the ownership check on the source account is an authorization boundary, so the residue read starts there.
+▶ For the transfer task, `security-reviewer` fits at Prove: the ownership check on the source account is an authorization boundary, so the residue read starts there.
 
 ## Grow — lenses sharpen with use
 

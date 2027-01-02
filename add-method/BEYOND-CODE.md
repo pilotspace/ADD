@@ -6,10 +6,10 @@ Nobody is writing software.
 
 This walkthrough takes that job to a **verified** result — one whose green is backed by a check
 that ran at a known commit, not by a reviewer's feeling that the spreadsheet looked right. It is
-the same three beats a software team uses, because the part that makes them trustworthy was
+the same loop a software team uses, because the part that makes them trustworthy was
 never about code:
 
-> **Direction → Build → Verify**
+> **Frame → Direct → Seal → Build → Prove → Ship**
 
 **The checker and the ledger below are executed by ADD's own test suite**
 (`tests/book/test_beyond_code.py`): the ledger must pass, a blown threshold and an uncited line
@@ -73,7 +73,7 @@ extract — data, not code:
 
 (That is the ledger *after* the close. When the task starts, line `v2` has no source document.)
 
-## 3 · Direction — decide the threshold before you see whether it holds
+## 3 · Direct and Seal — decide the threshold before you see whether it holds
 
 The task file `.add/tasks/close-2026-07.md` has `kind: data`, `scope: [ledger.json, checks/close.py]`,
 and says what must be true, in your own words:
@@ -145,7 +145,7 @@ source, and commit the ledger. The threshold and the checker are sealed; the led
 change. If the policy itself turns out to be wrong, that is a `refreeze(close-2026-07): <why>`
 commit with the reason under `## LOG` — visible to every reviewer, never a quiet edit.
 
-## 5 · Verify — seal, fresh run, verdict
+## 5 · Prove — seal, fresh run, verdict
 
 ```bash
 F=$(git log --format='%H %s' | grep -m1 -E '^[^ ]+ (re)?freeze\(close-2026-07\):' | cut -d' ' -f1)

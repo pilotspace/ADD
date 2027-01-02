@@ -1,0 +1,4 @@
+.add/tasks/release-5-0.md
+.add/tasks/release-5-0.red
+.add/tasks/release-5-0.seal
+add-method/tests/test_release_5_0.py

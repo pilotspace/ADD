@@ -8,7 +8,7 @@ Some work's deliverable is an **answer**, not an edit: investigate a defect, eva
 
 Explore is an ordinary task file with `kind: explore`. It runs the same seal, the same verify and the same verdicts; only the sections differ.
 
-## 1 · Direction — questions and a budget, sealed
+## 1 · Direct — questions and a budget, sealed
 
 ```markdown
 ---
@@ -49,7 +49,7 @@ Read code, run experiments, read docs and sources. Split the work into disjoint 
 
 No citation, no finding. A finding that shows a question was the wrong question is noted, and the task is refrozen with the corrected question — never silently rewritten.
 
-## 4 · Verify and verdict
+## 4 · Prove and verdict
 
 The seal check is the same: a freeze commit must exist and `git diff --exit-code <freeze> HEAD -- .add/tasks/<slug>.md` exits 0 (FINDINGS and EVIDENCE stay uncommitted until the verify commit). Every question is answered or declared unanswered, every answer is cited, and each answer is good enough to decide on. The verdict goes in `## EVIDENCE`:
 
@@ -71,7 +71,7 @@ Durable lessons go to `.add/specs/`.
 
 ## Smaller than an explore: check the assumption now
 
-Not every unknown needs a lane. When a guess in Direction can be checked in a minute, check it and append the answer to the assumption line: `· found: <answer> (evidence: <file:line | command>)`. A priced guess is legitimate; a discharged one is better. A guess that grows past a quick probe is the signal to open an Explore task instead.
+Not every unknown needs a lane. When a guess in Direct can be checked in a minute, check it and append the answer to the assumption line: `· found: <answer> (evidence: <file:line | command>)`. A priced guess is legitimate; a discharged one is better. A guess that grows past a quick probe is the signal to open an Explore task instead.
 
 ## Reads are free; writes serialize
 

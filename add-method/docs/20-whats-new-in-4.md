@@ -1,6 +1,6 @@
 # 20 · What changed in 4.0 — migrating from 3.x
 
-[← 17 Components — monorepo and multi-repo](./17-components.md) · [Contents](./README.md) · Next: [Appendix C Glossary →](./appendix-c-glossary.md)
+[← 17 Components — monorepo and multi-repo](./17-components.md) · [Contents](./README.md) · Next: [21 What changed in 5.0 →](./21-whats-new-in-5.md)
 
 ---
 

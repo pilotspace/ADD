@@ -25,8 +25,8 @@ The full reasoning — *why* every rule exists — is [the ADD book](https://pil
 ```
   Foundation (context):  DDD  ·  SDD  ·  UDD
   The loop (this skill): TDD  ⇄  ADD
-  Per task:  Direction (rules · assumptions · red checks → freeze commit)
-             → Build (red → green)  → Verify (seal intact · fresh run · residue · verdict)  ↻
+  Per task:  Frame (lane · tier) → Direct (rules · assumptions · checks) → Seal (red → freeze commit)
+             → Build (red → green) → Prove (seal · fresh run · gates · verdict) → Ship  ↻
 ```
 
 ## Quick Start

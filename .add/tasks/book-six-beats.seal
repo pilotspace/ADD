@@ -1,0 +1,4 @@
+.add/tasks/book-six-beats.md
+.add/tasks/book-six-beats.red
+.add/tasks/book-six-beats.seal
+add-method/tests/book/test_book_loop.py

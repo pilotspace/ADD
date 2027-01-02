@@ -1,6 +1,6 @@
 # 07 · Setup and the four lanes
 
-[← 06 Learn — lessons, milestones, the report](./06-the-loop.md) · [Contents](./README.md) · Next: [19 Explore — when the answer is the deliverable →](./19-dynamic-workflow.md)
+[← 06 Ship — release, watch, feed back](./06-the-loop.md) · [Contents](./README.md) · Next: [19 Explore — when the answer is the deliverable →](./19-dynamic-workflow.md)
 
 ---
 

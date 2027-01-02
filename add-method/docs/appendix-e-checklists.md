@@ -2,7 +2,7 @@
 
 [← Appendix D Worked example](./appendix-d-worked-example.md) · [Contents](./README.md) · Next: [Appendix G References →](./appendix-g-references.md)
 
-Every exit check in the book, collected. Each list comes from its chapter — [07 Setup](./07-setup-and-lanes.md), [03 Direction](./03-direction.md), [04 Build](./04-build.md), [05 Verify](./05-verify.md), [06 Learn](./06-the-loop.md).
+Every exit check in the book, collected. Each list comes from its chapter — [07 Setup](./07-setup-and-lanes.md), [03 Frame, Direct and Seal](./03-direction.md), [04 Build](./04-build.md), [05 Prove](./05-verify.md), [06 Ship](./06-the-loop.md).
 
 ---
 
@@ -19,7 +19,12 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] Quick only for mechanical or small behavior: ≤3 adjacent files, one sitting, no unknowns.
 - [ ] A question whose answer would change the contract goes to Explore first.
 
-## Direction
+## Direction — Frame, Direct and Seal
+
+- [ ] Lane and tier chosen; one request is one task unless its parts ship apart.
+- [ ] On T2, each threat is a reject rule.
+- [ ] A second reader read the task file and its finding is logged.
+- [ ] `deps:` written; `rollback:` for data or migration.
 
 - [ ] Grounded in the code the task touches and the binding decisions in `.add/specs/`.
 - [ ] Every required behavior is a Must, every refusal a Reject with a named error, each citing its source.
@@ -38,17 +43,21 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] Every edit inside `scope:`; no `gives:` surface moved.
 - [ ] The `regression:` suite is green; the work is committed.
 
-## Verify
+## Prove
 
 - [ ] The freeze commit was found, and `git diff --exit-code <freeze> HEAD -- <sealed files>` exits 0.
 - [ ] `check:` and `regression:` ran fresh on a clean, committed tree; real exit codes and counts recorded.
+- [ ] Every `gates:` command ran; `trust:` says what the green does not show.
+- [ ] Code that reads outside input was probed at its boundary.
 - [ ] Residue read: security, concurrency, architecture, plus the kind's lens (migration reversibility · rollback path · keyboard and screen-reader reach · retries and idempotency).
 - [ ] New code is wired: each new entry point has a production caller.
 - [ ] One to three refute probes derived from the sealed rules; a fresh subagent only for security work, a cold reread otherwise.
 - [ ] Exactly one verdict in `## EVIDENCE` — `PASS`, `RISK-ACCEPTED` (non-security, with reason and owner) or `HARD-STOP` — and the `verify(<slug>): <verdict>` commit made.
 - [ ] A security finding is a `HARD-STOP` at the top of the report.
 
-## Learn and report
+## Ship, then Learn and report
+
+- [ ] Only commits whose tasks are verified are tagged; risky tasks name what to watch.
 
 - [ ] Lessons recorded as deltas with evidence in the matching spec.
 - [ ] Deltas that held are promoted to `## Decisions that bind`.

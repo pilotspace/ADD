@@ -1,6 +1,6 @@
 # Appendix C · Glossary
 
-[← 20 What changed in 4.0](./20-whats-new-in-4.md) · [Contents](./README.md) · Next: [Appendix D Worked example →](./appendix-d-worked-example.md)
+[← 21 What changed in 5.0](./21-whats-new-in-5.md) · [Contents](./README.md) · Next: [Appendix D Worked example →](./appendix-d-worked-example.md)
 
 Every term the method uses, defined once.
 
@@ -26,15 +26,21 @@ Every term the method uses, defined once.
 
 ## The loop
 
-**Beat** — one of **Direction**, **Build**, **Verify**. A task's current beat is its `status:` — `direction`, `build`, then `done` (or `dropped`).
+**Beat** — one of **Frame**, **Direct**, **Seal**, **Build**, **Prove**, **Ship**. A task's `status:` is `direction` until sealed, `build` until proven, then `done` (or `dropped`).
 
-**Direction** — grounding in the code, then writing the task file's rules, assumptions, plan and checks, running the checks red, and sealing. See [03](./03-direction.md).
+**Tier** — **T0** Quick · **T1** a task · **T2** a task touching security, authorization, privacy, money, data loss or migration. It sets how much evidence is asked for.
+
+**Frame** — size the work, pick the lane and tier. See [02](./02-the-flow.md).
+
+**Direct** — grounding in the code, then writing the task file's rules, assumptions, plan and checks, and reading it again with a counter-lens. See [03](./03-direction.md).
+
+**Seal (beat)** — run the checks red and commit `freeze(<slug>)`.
 
 **Build** — code until the checks pass, inside `scope:`, sealed files untouched. See [04](./04-build.md).
 
-**Verify** — seal check, fresh run, residue read, refute, verdict. See [05](./05-verify.md).
+**Prove** — seal check, fresh run, gates, residue read, refute, verdict. See [05](./05-verify.md).
 
-**Learn** — lessons with evidence into the living specs. See [06](./06-the-loop.md).
+**Ship** — release proven work, watch it, and put lessons with evidence into the living specs. See [06](./06-the-loop.md).
 
 **Grounding** — reading what the task touches (files, signatures, conventions, binding decisions) before writing its direction.
 
@@ -68,21 +74,25 @@ Every term the method uses, defined once.
 
 **Seal** — the `freeze(<slug>)` commit of the task file and its check files. From then on they are frozen.
 
+**Seal script** — `scripts/seal.sh`: `freeze`, `refreeze`, `check`, `prove`, `verify`, `audit`. See [13](./13-files-and-commits.md).
+
+**`gates:`** — security commands in `PROJECT.md` that Prove runs. **`trust:`** — the EVIDENCE line saying what a green does not show.
+
 **Refreeze** — a legitimate change of contract: edit, note why under `## LOG`, commit `refreeze(<slug>): <why>`.
 
 **Seal check** — `git diff --exit-code <freeze> HEAD -- <sealed files>`, which must exit 0. No freeze commit found counts as a broken seal.
 
-**Fresh run** — `check:` and `regression:` run on the committed, clean tree during Verify, with the real exit codes and counts recorded.
+**Fresh run** — `check:` and `regression:` run on the committed, clean tree during Prove, with the real exit codes and counts recorded.
 
 **Residue** — what passing tests cannot show: security, concurrency, architecture, plus a lens by kind (migration reversibility, rollback path, accessibility, retries).
 
 **Refute** — one to three probes derived only from the sealed rules, trying to break the green. A fresh subagent does it for security work; a cold reread under the counter-lens does it otherwise.
 
-**EVIDENCE** — the task section written once at Verify: freeze and head commits, seal result, commands with exit codes and counts, residue and refute notes, verdict.
+**EVIDENCE** — the task section written once at Prove: freeze and head commits, seal result, commands with exit codes and counts, residue and refute notes, verdict.
 
 **Verdict** — exactly one of **`PASS`** (seal intact, fresh green, residue clean), **`RISK-ACCEPTED`** (a known non-security risk with reason and owner), **`HARD-STOP`** (a security finding, or a green that cannot be trusted; the task stays open).
 
-**Verify commit** — `verify(<slug>): <verdict>`.
+**Verify commit** (the verdict's commit) — `verify(<slug>): <verdict>`.
 
 **Report** — the session summary the human reviews: HARD-STOPs first, then per task goal, verdict, freeze commit, evidence, and every assumption taken.
 

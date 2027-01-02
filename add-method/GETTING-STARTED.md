@@ -4,9 +4,11 @@ This walkthrough takes one real feature — *transfer money between a user's own
 book's worked example — from nothing to a **verified** result: one whose green is backed by
 test output recorded at a known commit, not by a diff that reads plausible.
 
-ADD has three beats:
+ADD is one loop:
 
-> **Direction → Build → Verify**
+> **Frame → Direct → Seal → Build → Prove → Ship**
+
+This is the ADD 5.0 loop. A 4.1 install runs the same core with git commands and no seal script.
 
 ADD is **AI-first**: you talk to the agent and it drives the method. You will type exactly **one
 shell command — the install**. After that it is conversation. There is no ADD command-line tool;
