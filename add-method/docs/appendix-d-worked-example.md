@@ -8,6 +8,10 @@ Every command output and commit hash on this page is real: the example was run i
 
 ---
 
+This run seals and checks by hand with git. The [seal script](./13-files-and-commits.md) does the same steps in one command each.
+
+---
+
 ## The starting point
 
 A small project with an `Account` type and one test. `.add/PROJECT.md`:

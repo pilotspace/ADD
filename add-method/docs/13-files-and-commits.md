@@ -4,7 +4,7 @@
 
 ---
 
-ADD has no commands of its own. Everything it does is a file edit, a git command, or the project's test command. This page is the quick reference: which file each step writes, and which commit records it.
+ADD has no engine. Everything it does is a file edit, a git command, the project's test command, or the one seal script. This page is the quick reference: which file each step writes, and which commit records it.
 
 ## Orient
 
@@ -21,15 +21,30 @@ In Claude Code, `/add status` asks the skill to do the above and summarize.
 
 | commit message | when | what it contains |
 |---|---|---|
-| `freeze(<slug>): <goal>` | end of Direction, checks red | the task file (`status: build`) and every check file named in CHECKS — the seal |
+| `freeze(<slug>): <goal>` | Seal, checks red | the task file (`status: build`) and every check file named in CHECKS — the seal |
 | `refreeze(<slug>): <why>` | the contract was wrong and changed | the edited task file and checks, with the reason under `## LOG` |
 | *(ordinary commits)* | during Build | code and non-sealed tests, any message style the repo uses |
-| `verify(<slug>): <verdict>` | end of Verify | the task file with `## EVIDENCE` written and `status: done` (or `build` on a `HARD-STOP`) |
+| `verify(<slug>): <verdict>` | end of Prove | the task file with `## EVIDENCE` written and `status: done` (or `build` on a `HARD-STOP`) |
 | `<type>(<scope>): <what>` | a Quick change | the test and the fix, with a one-line why |
 
 An Explore task uses the same `freeze` and `verify` commits; its `## FINDINGS` are committed with the verify commit.
 
-## The seal check
+## The seal script
+
+`scripts/seal.sh` ships beside the skill. It is POSIX sh and git; `S="sh .claude/skills/add/scripts/seal.sh"`.
+
+| command | what it does | it refuses |
+|---|---|---|
+| `$S freeze <slug> '<check>' <check files...> -- <stubs...>` | runs the checks red, commits and tags `freeze(<slug>)` | a green or unrunnable check; a floor task with no second reader |
+| `$S refreeze <slug> '<check>' '<keeps or weakens> — <why>' <files...>` | re-proves red and re-seals | a loosening with no `--approved-by` |
+| `$S check <slug>` | compares the sealed files with the last seal point | a changed sealed file |
+| `$S prove <slug> '<check>' '<regression>'` | checks the seal, runs the commands and `gates:`, writes `## EVIDENCE` | uncommitted or hidden files |
+| `$S verify <slug> PASS` (or `RISK-ACCEPTED`, `HARD-STOP`) | commits the verdict | a pass after a refused proof, or with a broken seal |
+| `$S audit <base>` | re-checks every task on a branch, for CI | a broken seal, a high-risk task with no reader, a loosening no person approved |
+
+Exit codes: 0 fine, 1 wrong usage, 2 refused, 3 seal broken. The script stops shortcuts, not a hostile author. Push the `add/<slug>/*` tags if you squash merge, or old seals cannot be re-checked.
+
+## The seal check by hand
 
 ```bash
 F=$(git log --format='%H %s' | grep -m1 -E '^[^ ]+ (re)?freeze\(<slug>\):' | cut -d' ' -f1)     # newest freeze or refreeze, by subject only

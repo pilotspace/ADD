@@ -24,7 +24,11 @@ For every change worth a contract, before any production code is written, the ag
 
 ## The flow
 
-> **Direction → Build → Verify → learn, then repeat.**
+> **Frame → Direct → Seal → Build → Prove → Ship**, then feed what you learn into the next Direct.
+
+> **Version.** This book describes ADD 5.0. The 4.1 package runs the same core in fewer beats and has no
+> seal script; its book is at the `v4.1.0` tag. Check what you have installed with `/add status`.
+
 
 ---
 
@@ -36,10 +40,10 @@ For every change worth a contract, before any production code is written, the ag
 
 **Part II — The loop**
 - [02 · The loop, and what is disposable](./02-the-flow.md)
-- [03 · Direction — rules, assumptions, checks, the seal](./03-direction.md)
+- [03 · Frame, Direct and Seal](./03-direction.md)
 - [04 · Build — red to green, inside the lines](./04-build.md)
-- [05 · Verify — evidence, residue, refute, verdict](./05-verify.md)
-- [06 · Learn — lessons, milestones, the report](./06-the-loop.md)
+- [05 · Prove — evidence, residue, refute, verdict](./05-verify.md)
+- [06 · Ship — release, watch, feed back](./06-the-loop.md)
 
 **Part III — Operating the method**
 - [07 · Setup and the four lanes](./07-setup-and-lanes.md)

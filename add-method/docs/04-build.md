@@ -1,24 +1,26 @@
 # 04 · Build — red to green, inside the lines
 
-[← 03 Direction — rules, assumptions, checks, the seal](./03-direction.md) · [Contents](./README.md) · Next: [05 Verify — evidence, residue, refute, verdict →](./05-verify.md)
+[← 03 Frame, Direct and Seal](./03-direction.md) · [Contents](./README.md) · Next: [05 Prove — evidence, residue, refute, verdict →](./05-verify.md)
 
 ---
 
 ## The beat the AI is best at
 
-Build works because Direction already removed the ambiguity. The agent is no longer guessing what to build: it has the task's RULES, its ASSUMPTIONS, its `scope:` and `gives:`, and a set of failing checks that define "done" exactly. Its job is narrow and checkable — turn the red checks green.
+Build works because Direct and Seal already removed the ambiguity. The agent is no longer guessing what to build: it has the task's RULES, its ASSUMPTIONS, its `scope:` and `gives:`, and a set of failing checks that define "done" exactly. Its job is narrow and checkable — turn the red checks green.
 
 This is the difference between ADD and vague-prompt coding. The same agent that produces confident nonsense from "build me a transfer feature" produces correct, bounded code from "make these specific failing checks pass without changing them". The agent did not change; the direction did.
 
-## Three lines you do not cross
+## Four lines you do not cross
 
-1. **Never edit a sealed check or the contract to get green.** A hard check is telling you about the code, not about the check. Weakening it inverts the method: the code would then be judging itself. Verify will catch it anyway — `git diff --exit-code <freeze> HEAD` on the sealed files must exit 0.
+1. **Never edit a sealed check or the contract to get green.** A hard check is telling you about the code, not about the check. Weakening it inverts the method: the code would then be judging itself. Prove will catch it anyway — `git diff --exit-code <freeze> HEAD` on the sealed files must exit 0.
 2. **Never move a `gives:` surface silently.** Internals are free; the shape other code depends on is not.
 3. **Stay inside `scope:`.** Needing another path means the plan was wrong — which is a refreeze, not a quiet edit.
 
+4. **Add no dependency, permission or secret outside `deps:`.** Needing one is a refreeze that `weakens`, and so is any change to `PROJECT.md` `gates:`.
+
 Every other test is yours. Write throwaway tests to debug, delete them when they stop paying, refactor freely. Only the checks named in CHECKS are sealed.
 
-## When the direction was wrong
+## When the contract was wrong
 
 Sometimes the build shows that a rule was wrong, a check was aimed at the wrong thing, or scope must grow. That is legitimate, and it has one honest path: edit the task file and the checks, write why under `## LOG`, and commit
 
@@ -26,17 +28,17 @@ Sometimes the build shows that a rule was wrong, a check was aimed at the wrong 
 git commit -m "refreeze(transfer-own-accounts): C6 used the wall clock; now uses the injected clock"
 ```
 
-Verify then diffs against the **latest** freeze or refreeze commit. The history shows what changed and why — which is the difference between a changed mind and a weakened test.
+Prove then diffs against the **latest** freeze or refreeze commit. The history shows what changed and why — which is the difference between a changed mind and a weakened test.
 
 ## Work in small, reviewable steps
 
-Commit build progress normally. Keep each step small enough that its diff can be read in full: one enormous change that turns everything green at once is not a triumph, it is an unreviewable blob — and Verify's residue read (next chapter) depends on the diff being readable.
+Commit build progress normally. Keep each step small enough that its diff can be read in full: one enormous change that turns everything green at once is not a triumph, it is an unreviewable blob — and Prove's residue read (next chapter) depends on the diff being readable.
 
 ## The iteration loop
 
 ```
 write code → run the task's check: command → some still fail
-   → adjust → … → all green → run the regression: command → hand to Verify
+   → adjust → … → all green → run the regression: command → hand to Prove
 ```
 
 The loop is tight and self-directed. The agent runs the checks, reads what fails, and adjusts. Run the full `regression:` suite before calling the build done: a green on a filtered run says nothing about checks outside the filter.
@@ -46,7 +48,7 @@ The loop is tight and self-directed. The agent runs the checks, reads what fails
 - **Batches too large to read.** Shrinks the residue review to approving without reading.
 - **Patching around a failure in someone else's check.** A red test the task does not own means the build crossed a boundary. Find out why before continuing.
 - **Trusting a filtered run.** A scoped run was green; the full suite was never run. Run `regression:`.
-- **"All checks pass" as the finish line.** It is necessary, not sufficient — that is what Verify is for.
+- **"All checks pass" as the finish line.** It is necessary, not sufficient — that is what Prove is for.
 
 ## Exit check
 

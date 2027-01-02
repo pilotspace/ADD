@@ -1,14 +1,18 @@
-# 03 · Direction — rules, assumptions, checks, the seal
+# 03 · Frame, Direct and Seal
 
 [← 02 The loop, and what is disposable](./02-the-flow.md) · [Contents](./README.md) · Next: [04 Build — red to green, inside the lines →](./04-build.md)
 
 ---
 
-## Why Direction is first
+## Frame first
+
+Before any writing, size the request: Quick, Task, Explore or Milestone ([07](./07-setup-and-lanes.md)), and for a task its tier ([02](./02-the-flow.md)). One request is one task unless its parts ship apart.
+
+## Why Direct comes before code
 
 Everything vague at this point does not stay vague: it becomes a confident wrong guess in the code, discovered late. The cheapest moment to remove an ambiguity is now, in a sentence, before anything depends on it. There is a diagnostic value too: **if you cannot state the rules, you do not yet understand the change well enough to build it.**
 
-Direction produces one file, `.add/tasks/<slug>.md` (shape: [12 · The bundle](./12-bundle-format.md)), written in one pass, and ends with one commit that seals it.
+Direct produces one file, `.add/tasks/<slug>.md` (shape: [12 · The bundle](./12-bundle-format.md)), written in one pass. Seal then commits it with its checks.
 
 ## Ground first
 
@@ -79,6 +83,10 @@ This section replaces up-front approval. The human reviews it afterwards — so 
 
 A4 and A5 are real product decisions the request did not make. That is exactly what the human should see.
 
+## Threats, on T2
+
+On a task that touches security, privacy, money, data loss or migration, ask who would attack or misuse the change. Each threat is a reject rule, `R:<CODE> … (from: threat: <who, how>)`, so it needs a check like any rule. `PROJECT.md` may carry standing threats in `.add/specs/security.md`.
+
 ## PLAN — scope, surfaces, strategy, commands
 
 ```markdown
@@ -86,7 +94,10 @@ A4 and A5 are real product decisions the request did not make. That is exactly w
 strategy: look up both accounts, check ownership, then amount, then same-account, then balance, all under one lock; debit and credit together
 check: python3 -m pytest -q tests/test_transfer_contract.py
 regression: python3 -m pytest -q
+deps: none
 ```
+
+`deps:` names every new dependency, permission or secret; adding one later loosens the seal. A task with a data or migration risk also writes `rollback:`.
 
 The task's frontmatter carries the two lists the build is held to:
 
@@ -117,6 +128,10 @@ At least one check per Must and per Reject — every RULES id sits on some `cove
 
 The `nothing moves` in C2's name does real work: it pins that a refused transfer leaves every balance untouched — a property an implementation that debits before checking would break.
 
+## A second reader, before the seal
+
+One mind wrote the rule, the check and will write the code; all three can agree and be wrong. On every task, a reader with the persona's counter-lens reads only the request and the task file and names likely misreadings. On T2 that reader is a fresh subagent, here or at Refute. The finding is logged as `second reader (…): <what it found>` under `## LOG`.
+
 ## Red for the right reason
 
 Write the checks as real tests and run them. They **must fail because the behavior is absent** — not on an import error, a typo, or a missing fixture. A check that is green before the build proves nothing; fix it before going on.
@@ -131,16 +146,23 @@ A one-line stub gives the checks a seam to call, so they fail on missing behavio
 
 ## The seal — one commit
 
-Set `status: build` in the task's frontmatter, then commit the task file and its check files together:
+One command runs the checks, refuses to seal unless they fail, and commits:
+
+```bash
+S="sh .claude/skills/add/scripts/seal.sh"
+$S freeze transfer-own-accounts 'python3 -m pytest -q tests/test_transfer_contract.py' tests/test_transfer_contract.py -- src/transfers.py
+```
+
+It also refuses a floor task with no second-reader line. Without the script, set `status: build` in the task's frontmatter and commit the task file and its check files together:
 
 ```bash
 git add .add/tasks/transfer-own-accounts.md tests/test_transfer_contract.py
 git commit -m "freeze(transfer-own-accounts): move money between two accounts the caller owns"
 ```
 
-That commit is the seal. From here the task file and every file named in CHECKS are frozen. Verify will prove it with `git diff --exit-code <freeze> HEAD -- <those files>`, which must exit 0 — and only after it has found the freeze commit.
+That commit is the seal. From here the task file and every file named in CHECKS are frozen. Prove will check it with `$S check <slug>`, or by hand with `git diff --exit-code <freeze> HEAD -- <those files>`, which must exit 0 — and only after it has found the freeze commit.
 
-**Changed your mind later?** A rule was wrong, a check was aimed badly, scope must grow — that is legitimate. Edit the task file and checks, note why under `## LOG`, and commit `refreeze(<slug>): <why>`. History shows the change and its reason; nothing is silent.
+**Changed your mind later?** A rule was wrong, a check was aimed badly, scope must grow — that is legitimate. Edit the task file and checks, note why under `## LOG`, and run `$S refreeze <slug> '<check>' 'keeps — <why>'` (or `'weakens — <why>'`). `keeps` means the new contract refuses everything the old one refused. Removing a check or an assertion needs `--approved-by <a person>`. History shows the change and its reason; nothing is silent.
 
 > **When the change has a user interface.** Extend the sweep with the screen states — loading, empty, error, success — and the `experience` dimension in earnest: who receives this screen, with what device and what urgency. Each state that matters is a rule with a check.
 

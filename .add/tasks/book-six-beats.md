@@ -15,7 +15,7 @@ why: ADD 5 is merged and the book still teaches Direction, Build, Verify
 ## RULES
 - M1 the loop is taught as Frame, Direct, Seal, Build, Prove, Ship, with tiers T0 T1 T2 (from: SKILL.md)
 - M2 the seal script, `prove`, `gates:` and `trust:` are documented (from: SKILL.md, scripts/seal.sh)
-- R:PREMATURE the published book must not present unreleased behavior as installed (from: derived: pages publish from main, 4.1.x has three beats)
+- R:PREMATURE the book must say which version it describes, so a 4.1 user is not misled (from: derived: pages publish from main before the tag)
 - R:OLD no current page still teaches three beats; release history keeps its wording (from: request)
 
 ## ASSUMPTIONS
@@ -31,10 +31,11 @@ deps: none
 ## CHECKS
 - C1 covers: M1 · acceptance · add-method/tests/book/test_book_loop.py::test_the_loop_chapter_names_six_beats_and_tiers · falsifier: only the heading changes
 - C2 covers: M2 · acceptance · ::test_the_seal_script_and_new_fields_are_documented · falsifier: the beats are renamed but the script is not taught
-- C3 covers: R:PREMATURE · acceptance · ::test_the_book_says_it_is_ahead_of_the_release · falsifier: no version note
+- C3 covers: R:PREMATURE · acceptance · ::test_the_book_says_which_version_it_describes · falsifier: no version note
 - C4 covers: R:OLD · acceptance · ::test_no_current_page_teaches_three_beats · falsifier: a front page is missed
 
 ## LOG
+refreeze: the user asked to release 5.0, so the note names 5.0 instead of saying "not yet released".
 second reader (self): phrase checks cannot tell whether the prose is right; each changed claim is read against SKILL.md by hand. The release note must come out when 5.0 ships.
 
 ## EVIDENCE

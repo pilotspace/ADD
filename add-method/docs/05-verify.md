@@ -1,20 +1,26 @@
-# 05 · Verify — evidence, residue, refute, verdict
+# 05 · Prove — evidence, residue, refute, verdict
 
-[← 04 Build — red to green, inside the lines](./04-build.md) · [Contents](./README.md) · Next: [06 Learn — lessons, milestones, the report →](./06-the-loop.md)
+[← 04 Build — red to green, inside the lines](./04-build.md) · [Contents](./README.md) · Next: [06 Ship — release, watch, feed back →](./06-the-loop.md)
 
 ---
 
 ## Where trust is established
 
-The build produced passing checks. That is necessary but not sufficient. Verification is where trust is established, and the rule governing it is *trust evidence, not the diff*.
+The build produced passing checks. That is necessary but not sufficient. Prove is where trust is established, and the rule governing it is *trust evidence, not the diff*.
 
 "Not the diff" does not mean "don't look at the code". It means the *basis* of trust is evidence you produced — a sealed contract, a fresh run, a deliberate read of what tests cannot catch — rather than a general impression that the code reads plausibly. Plausibility is exactly the trap: AI code is often plausible and wrong.
 
-Verify has five steps. Each one leaves something in the task's `## EVIDENCE`.
+Prove has five steps. The mechanical ones are one command, which checks the seal, runs what you name plus every `gates:` command in `PROJECT.md` (secret scan, static analysis, dependency audit), and writes the results into `## EVIDENCE`:
+
+```bash
+$S prove transfer-own-accounts 'python3 -m pytest -q'
+```
+
+The steps below say what it does, and what is still yours to judge.
 
 ## 1 · Seal intact
 
-Find the latest freeze (or refreeze) commit and diff the sealed files against it:
+`$S check <slug>` must exit 0 and lists every refreeze. Without the script, find the latest freeze (or refreeze) commit and diff the sealed files against it:
 
 ```bash
 F=$(git log --format='%H %s' | grep -m1 -E '^[^ ]+ (re)?freeze\(transfer-own-accounts\):' | cut -d' ' -f1)
@@ -35,6 +41,8 @@ $ python3 -m pytest -q
 ```
 
 Never record a result you did not run. A green from before the last edit is not evidence for the code as it stands — which is why the run happens here, on the committed tree, not earlier.
+
+A gate or check that was not run caps the verdict at `RISK-ACCEPTED`; on T2 a security gate that was not run is a `HARD-STOP`.
 
 ## 3 · Residue — what passing tests cannot show
 
@@ -64,9 +72,11 @@ Never invent a requirement: an expected answer that cannot be derived from the s
 
 On floor work, do not refute from inside the builder's frame: read the task file *before* the diff, under the lead persona's counter-lens, and write the probes from the rules. For **security work**, a fresh subagent does this, at most one per beat and in the foreground; for everything else, your own cold reread does it. A builder tends to share its own misunderstanding with its own checks; a reader who starts from the rules does not.
 
+**Code that reads outside input** is probed at its boundary, whoever probes: a body cut short, doubled or padded headers, `NaN`, deep nesting, huge values, an error shape off contract.
+
 ## 5 · Verdict — exactly one, written down
 
-Write the verdict into `## EVIDENCE` with everything a reviewer needs to check it:
+Add your own lines under what `prove` wrote: `consumers:`, `residue:`, `probes:`, `trust:` (what this green does **not** show; never `none`), `lens:` (who looked and what they caught) and `verdict:`. Then `$S verify <slug> <verdict>` commits it. Written by hand, the section looks like this:
 
 ```markdown
 ## EVIDENCE
@@ -76,6 +86,7 @@ check: `python3 -m pytest -q tests/test_transfer_contract.py` → exit 0 · 7 pa
 regression: `python3 -m pytest -q` → exit 0 · 8 passed
 residue: security — ownership is checked before amount or balance, so no error reveals whether an id exists; concurrency — check and debit run under one lock, and C6 now fails without it; architecture — src/transfers.py only, no new dependency
 refute: a->b 1 from a balance of 1 → allowed, leaves 0; foreign source + amount 0 → 403 forbidden; unknown source + overdraw → 403 forbidden · held
+trust: one process; not tested under load or with a second instance
 verdict: PASS
 ```
 
@@ -87,7 +98,7 @@ These are the real values from the run in [Appendix D](./appendix-d-worked-examp
 | `RISK-ACCEPTED` | a known **non-security** risk, with its reason and an owner | a gap you can name and someone can close later |
 | `HARD-STOP` | a security finding, or a green you cannot honestly trust | the task stays open |
 
-Set `status: done` only on `PASS` or `RISK-ACCEPTED`, and commit:
+`verify` sets `status: done` only on `PASS` or `RISK-ACCEPTED`, and commit:
 
 ```bash
 git commit -m "verify(transfer-own-accounts): PASS"

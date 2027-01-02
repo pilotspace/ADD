@@ -12,7 +12,7 @@ line saying exactly how it relates to the method.
 **The frame — "closing the loop."** Anthropic's recursive-self-improvement picture
 runs from autonomous agents delegating to workers *today* toward a future where
 Claude improves Claude. ADD is a deliberately **evidence-trusted, human-directed**
-instance of that loop: the AI drives direction→build→verify→learn, a human owns the
+instance of that loop: the AI drives frame→direct→seal→build→prove→ship, a human owns the
 direction and reviews every assumption taken, and trust comes from checks sealed before
 the build and run fresh after it — never from a plausible-looking diff. The sources here are
 the shoulders that posture stands on.
@@ -49,11 +49,11 @@ context-rot-fighting niche of **GSD**. The phase models line up closely:
 | ADD beat | spec-kit command | GSD phase |
 |---|---|---|
 | foundation · the five living specs | `/speckit.constitution` → `constitution.md` | (project setup / `CLAUDE.md`-level) |
-| **Direction** — goal and rules (`## CARD`, `## RULES`) | `/speckit.specify` → `spec.md` | **discuss** — capture decisions before planning |
-| **Direction** — contract and scope (`## PLAN`), then frozen | `/speckit.plan` → `plan.md`, `contracts/` | **plan** — research, decompose, fit fresh context |
+| **Direct** — goal and rules (`## CARD`, `## RULES`) | `/speckit.specify` → `spec.md` | **discuss** — capture decisions before planning |
+| **Direct and Seal** — contract and scope (`## PLAN`), then frozen | `/speckit.plan` → `plan.md`, `contracts/` | **plan** — research, decompose, fit fresh context |
 | milestone tasks · parallel worktrees | `/speckit.tasks` → `tasks.md` | (phases → parallel waves) |
 | **Build** | `/speckit.implement` | **execute** — parallel waves, fresh 200k-token context each |
-| **Verify** — seal check, fresh run, verdict in `## EVIDENCE` | `/speckit.analyze` + `/speckit.checklist` | **verify** — walk what was built, fix before declaring done |
+| **Prove** — seal check, fresh run, verdict in `## EVIDENCE` | `/speckit.analyze` + `/speckit.checklist` | **verify** — walk what was built, fix before declaring done |
 
 **Where ADD diverges.** spec-kit stops at `implement`; GSD ends at verify (GSD Core
 adds a fifth *ship* phase). ADD closes the loop past both by adding three things

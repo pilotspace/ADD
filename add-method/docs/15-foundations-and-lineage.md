@@ -19,7 +19,7 @@ Anthropic's recursive-self-improvement picture runs from autonomous agents deleg
 workers *today* toward a future where Claude improves Claude — *closing the loop* on the
 work of building AI itself [Favaro & Clark 2026]. ADD's position inside that picture is
 deliberately narrow: an **evidence-trusted** instance of the loop. The AI drives the whole
-inner cycle — direction → build → verify → learn — but trust comes from checks sealed before
+inner cycle — frame → direct → seal → build → prove → ship — but trust comes from checks sealed before
 the build and run fresh after it, never from a diff that merely reads plausibly, and a human
 owns the direction and reviews every decision the agent took. The argument is not that the
 loop should stay open forever; it is that it should be *bounded by human direction* rather

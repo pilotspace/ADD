@@ -30,9 +30,9 @@ def test_the_seal_script_and_new_fields_are_documented():
     assert "$S prove" in read("05-verify.md")
 
 
-def test_the_book_says_it_is_ahead_of_the_release():
+def test_the_book_says_which_version_it_describes():
     for name in ("README.md", "02-the-flow.md"):
-        assert "not yet released" in read(name) and "4.1" in read(name), name
+        assert "describes ADD 5.0" in read(name) and "4.1" in read(name), name
 
 
 def test_no_current_page_teaches_three_beats():

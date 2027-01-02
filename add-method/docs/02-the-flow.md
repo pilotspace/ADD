@@ -1,41 +1,44 @@
 # 02 · The loop, and what is disposable
 
-[← 01 Core principles](./01-principles.md) · [Contents](./README.md) · Next: [03 Direction — rules, assumptions, checks, the seal →](./03-direction.md)
+[← 01 Core principles](./01-principles.md) · [Contents](./README.md) · Next: [03 Frame, Direct and Seal →](./03-direction.md)
 
 ---
 
 ## The loop
 
-ADD is one repeatable loop with **three beats**, run on one task file:
+> **Version.** This book describes ADD 5.0. The 4.1 package runs the same core in fewer beats and has no
+> seal script; its book is at the `v4.1.0` tag. Check what you have installed with `/add status`.
 
-**DIRECTION → (the `freeze` commit) → BUILD → VERIFY.**
+ADD is one repeatable loop with **six beats**, run on one task file:
 
-- **Direction** is the steering. The agent grounds itself in the code the task touches, then writes `.add/tasks/<slug>.md`: its **RULES** (what it must do and must refuse), its **ASSUMPTIONS** (every silence it had to fill), its **PLAN** (scope, surfaces, the commands that check it) and its **CHECKS** (tests that will judge the build). It runs the checks, watches them fail for the right reason, and commits the task file and the checks together as `freeze(<slug>)`. That commit is the seal.
-- **Build** is the engine. The agent writes code until the checks pass, staying inside `scope:` and never touching a sealed file.
-- **Verify** is the proof. The agent confirms the sealed files are unchanged since the freeze commit, runs the checks and the full suite fresh on the committed tree, reads the diff for what tests cannot show, tries to break its own green, and writes one verdict with the real output into `## EVIDENCE`, committed as `verify(<slug>): <verdict>`.
+**Frame → Direct → Seal → Build → Prove → Ship.** Escapes and security findings feed the next Direct.
 
-After Verify comes **Learn**: a lesson worth keeping goes into the matching living spec, where it shapes the next task's Direction.
+- **Frame** sizes the request and picks its tier, which sets how much evidence the later beats ask for.
+- **Direct** is the steering. The agent grounds itself in the code the task touches, then writes `.add/tasks/<slug>.md`: its **RULES** (what it must do and must refuse), its **ASSUMPTIONS** (every silence it had to fill), its **PLAN** and its **CHECKS**.
+- **Seal** watches the checks fail for the right reason and commits the task file and checks together as `freeze(<slug>)`.
+- **Build** writes code until the checks pass, staying inside `scope:` and never touching a sealed file.
+- **Prove** confirms the seal, runs the checks, the full suite and the security gates on the committed tree, reads what tests cannot show, tries to break the green, and writes one verdict into `## EVIDENCE`.
+- **Ship** releases only proven work, names what to watch, and turns every lesson and escape into the next task's input.
+
+| tier | what it is | what it adds |
+|---|---|---|
+| **T0** | Quick: mechanical or a small behavior | one commit, a test when behavior changes; no task file |
+| **T1** | a task | the sealed task file, a second reader, Prove |
+| **T2** | a task touching security, authorization, privacy, money, data loss or migration | threats written as reject rules, a fresh subagent as second reader or refuter, security gates that must run |
 
 ```mermaid
 flowchart LR
-  subgraph DIR["Direction"]
-    D["RULES · ASSUMPTIONS<br/>PLAN · CHECKS<br/>run the checks red"]
-  end
-  subgraph BLD["Build"]
-    B["code red → green<br/>inside scope"]
-  end
-  subgraph VER["Verify"]
-    V["seal intact · fresh green<br/>residue · refute · verdict"] --> L["Learn<br/>lesson into a spec"]
-  end
-  D -->|"freeze(slug) commit"| B
-  B --> V
-  B -. "red / green" .-> B
-  V -. "a probe breaks it → back to Build" .-> B
+  F["Frame<br/>lane and tier"] --> D["Direct<br/>rules · assumptions<br/>plan · checks"]
+  D --> S["Seal<br/>checks red<br/>freeze(slug) commit"]
+  S --> B["Build<br/>red → green<br/>inside scope"]
+  B --> P["Prove<br/>seal · fresh green · gates<br/>residue · refute · verdict"]
+  P --> H["Ship<br/>release · watch · lessons"]
   B -. "a rule was wrong → refreeze" .-> D
-  L -. "what you learn shapes the next direction" .-> D
+  P -. "a probe breaks it" .-> B
+  H -. "escapes and findings" .-> D
 ```
 
-> **Solid arrows are the forward path** — you never open a beat before its input exists. **Dashed arrows are backward correction** — any beat may return to an earlier one to repair its artifact. A build that shows a rule was wrong goes back to Direction and lands as a `refreeze(<slug>): <why>` commit. That is the loop working ([principle 4](./01-principles.md)), and git history shows it.
+> **Solid arrows are the forward path** — you never open a beat before its input exists. **Dashed arrows are backward correction**. A build that shows a rule was wrong goes back to Direct and lands as a `refreeze(<slug>)` commit. That is the loop working ([principle 4](./01-principles.md)), and git history shows it.
 
 ## Nobody approves in the middle
 
@@ -53,9 +56,12 @@ Each beat produces what the next one needs.
 
 | Beat | Produces | Needed by |
 |------|----------|-----------|
-| Direction | the sealed rules, assumptions and failing checks | Build (its target) and Verify (its standard) |
-| Build | the code, at green | Verify |
-| Verify | a verdict on evidence, in the task file | the report, the release, the next loop |
+| Frame | the lane and tier | every later beat, to know how much evidence to ask for |
+| Direct | rules, assumptions, plan, checks | Seal |
+| Seal | the sealed contract and its failing checks | Build (its target) and Prove (its standard) |
+| Build | the code, at green | Prove |
+| Prove | a verdict on evidence, in the task file | Ship and the report |
+| Ship | a release, its monitors, lessons | the next task's Direct |
 
 **Backward correction is always allowed; forward skipping never is.** Once a task is `done`, its `## EVIDENCE` is not rewritten. New findings about it become a new task that says which one it follows up.
 
@@ -63,10 +69,11 @@ Each beat produces what the next one needs.
 
 | | The agent | The human |
 |---|---|---|
-| Direction | grounds itself in the code, writes rules, assumptions and checks, runs them red, seals | sets the goal; later reads the assumptions |
-| Build | codes to green inside scope | — |
-| Verify | proves the seal, runs fresh, reads residue, refutes, writes the verdict | reads the report and the evidence; owns the response to any `HARD-STOP` |
-| Learn | records lessons with evidence | decides which lessons become binding decisions |
+| Frame | sizes the request, picks the tier | sets the goal |
+| Direct and Seal | grounds itself, writes rules, assumptions and checks, runs them red, seals | later reads the assumptions |
+| Build | codes to green inside scope | approves any loosening of the seal |
+| Prove | proves the seal, runs fresh, reads residue, refutes, writes the verdict | reads the evidence; owns the response to any `HARD-STOP` |
+| Ship | tags proven commits, records lessons | decides releases, and which lessons become binding |
 
 ## What survives, and what is disposable
 
@@ -79,4 +86,4 @@ A quick test of whether a team has absorbed this: ask what they would be upset t
 > **Do:** invest in clear rules, honest assumptions and discriminating checks.
 > **Don't:** measure progress by how much code was generated.
 
-The next chapters take each beat in turn: [Direction](./03-direction.md), [Build](./04-build.md), [Verify](./05-verify.md), and [Learn](./06-the-loop.md).
+The next chapters take the beats in turn: [Frame, Direct and Seal](./03-direction.md), [Build](./04-build.md), [Prove](./05-verify.md), and [Ship](./06-the-loop.md).

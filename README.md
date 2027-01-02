@@ -177,13 +177,14 @@ State lives on disk, not in the chat.
 
 ## ⚙️ How ADD Works
 
-**One task · three beats · one file.** Every change worth a contract is one task file at
-**`.add/tasks/<slug>.md`**. **Direction** writes its rules, assumptions and checks, runs the
-checks red, and seals them with a `freeze(<slug>)` commit. **Build** turns them green without
-touching the sealed files. **Verify** proves the seal is intact, runs everything fresh, reads
-what tests cannot show, tries to break the green, and writes one verdict — `PASS`,
-`RISK-ACCEPTED`, or `HARD-STOP` — committed as `verify(<slug>)`. The decisions are what you keep;
-the code is disposable.
+**One task · one loop · one file.** Every change worth a contract is one task file at
+**`.add/tasks/<slug>.md`**. **Frame** sizes it and picks a tier. **Direct** writes its rules, assumptions and checks.
+**Seal** runs the checks red and commits `freeze(<slug>)`. **Build** turns them green without
+touching the sealed files. **Prove** checks the seal, runs everything fresh, reads what tests
+cannot show, tries to break the green, and writes one verdict: `PASS`, `RISK-ACCEPTED` or
+`HARD-STOP`. **Ship** releases proven work and feeds escapes back. This is ADD 5.0;
+4.1 runs the same core without the seal script. The decisions are what you keep; the code
+is disposable.
 
 ![Foundation Domain Documents](add-foundation.png)
 

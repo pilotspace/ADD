@@ -1,12 +1,20 @@
-# 06 · Learn — lessons, milestones, the report
+# 06 · Ship — release, watch, feed back
 
-[← 05 Verify — evidence, residue, refute, verdict](./05-verify.md) · [Contents](./README.md) · Next: [07 Setup and the four lanes →](./07-setup-and-lanes.md)
+[← 05 Prove — evidence, residue, refute, verdict](./05-verify.md) · [Contents](./README.md) · Next: [07 Setup and the four lanes →](./07-setup-and-lanes.md)
 
 ---
 
 ## The flow is a loop, not a line
 
-Older mental models end at "ship". That framing breeds a common pathology: release becomes a finish line, and defects get hidden to protect it. In ADD, a verified task is where the most useful information starts to arrive — what surprised you, which assumption was wrong, what production does with the change. That information is the input to the next task's Direction.
+Older mental models end at "ship". That framing breeds a common pathology: release becomes a finish line, and defects get hidden to protect it. In ADD, a verified task is where the most useful information starts to arrive — what surprised you, which assumption was wrong, what production does with the change. That information is the input to the next task's Direct.
+
+## Release only what was proven
+
+Tag only a commit whose tasks since the last tag each end in a `verify(` commit with `PASS` or `RISK-ACCEPTED`. Record the artifact digest beside the tag, and an SBOM where the pipeline makes one. A task with a risk names what to watch in its PLAN: `observes: <rule> → <signal> · <threshold> · <action>`, or `observes: none — <why>`. CI re-runs `$S audit <base>` using the base branch's copy of the script; protect the workflow file too, or a branch can edit the job.
+
+## An escape opens a new task
+
+An escaped defect or a security finding opens a task with `fixes: <old slug>@<verify sha>`. The closed task is never edited. It closes only with a reproducing check, why the old checks missed it, and a bound prevention, or a named owner accepting the risk until a date. A new threat goes into `.add/specs/security.md` for the next Direct.
 
 ## Lessons go into the living specs
 
@@ -29,7 +37,7 @@ Five lenses, one file each:
 
 **No evidence, no delta.** A lesson without a commit, a task or a command behind it is an opinion.
 
-A delta that held on later work is **promoted** to `## Decisions that bind`, and from then on it binds every task: Direction reads it while grounding. A delta that turned out wrong is marked `rejected`, not deleted, so the trail survives. An **escaped defect** records why the checks missed it and the check that now prevents it.
+A delta that held on later work is **promoted** to `## Decisions that bind`, and from then on it binds every task: Direct reads it while grounding. A delta that turned out wrong is marked `rejected`, not deleted, so the trail survives. An **escaped defect** records why the checks missed it and the check that now prevents it.
 
 ## Reuse the checks as monitors
 
