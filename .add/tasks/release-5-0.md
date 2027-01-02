@@ -1,7 +1,7 @@
 ---
 type: Task
 title: ADD 5.0.0 is ready to tag
-status: build
+status: done
 milestone: add-5-loop
 kind: release
 risks: [compatibility]
@@ -43,5 +43,10 @@ trust: registry publication and Windows or macOS installs not run; no accuracy g
 lens: self only
 verdict: RISK-ACCEPTED
 <!-- proof -->
-prove refused: no proof of this task yet
+proved: 9df200d6 · 2027-01-02T07:44:20Z
+  seal: intact release-5-0 (freeze 65d3a712, last seal point 65d3a712)
+  `cd add-method && python3 -m pytest -q tests/test_release_5_0.py` → exit 0 · 3 passed in 0.01s
+  `cd add-method && python3 -m pytest -q` → exit 0 · 414 passed, 2 skipped in 280.87s (0:04:40)
+  `python3 -m pytest -q benchmark/tests` → exit 0 · 563 passed, 17 skipped in 268.88s (0:04:28)
+  gates: none declared
 <!-- /proof -->
