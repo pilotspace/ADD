@@ -103,3 +103,85 @@ def test_the_skill_teaches_the_loop():
     for needed in ("$S feedback", "three tries", "again", "never write feedback"):
         assert needed in skill, needed
     assert "tries: 3" in (PKG / "skill/add/references/format.md").read_text(encoding="utf-8")
+
+
+# ── found by the second reader ──
+
+
+def accepted(repo, **kw):
+    built(repo, **kw)
+    sh(repo, "feedback", "one", "accept", "Dana", "ok")
+    return repo
+
+
+def test_a_failed_prove_does_not_strand_an_accept(repo):
+    accepted(repo, tries="tries: 1\n")
+    assert sh(repo, "prove", "one", "false", ok=False).returncode == 2
+    sh(repo, "prove", "one")
+    sh(repo, "verify", "one", "PASS")
+
+
+def test_commits_outside_the_scope_keep_the_accept(repo):
+    accepted(repo, tries="tries: 1\n")
+    write(repo, "README", "unrelated\n")
+    git(repo, "commit", "-qam", "other work")
+    sh(repo, "prove", "one")
+    sh(repo, "verify", "one", "PASS")
+
+
+def test_a_refreeze_voids_the_accept(repo):
+    accepted(repo)
+    t = repo / ".add/tasks/one.md"
+    t.write_text(text(repo).replace("## CHECKS", "- M2 f() is 2 (from: request)\n## CHECKS"))
+    sh(repo, "refreeze", "one", 'python3 -c "import calc; assert calc.f()==2"', "keeps — new rule", "check_c.py")
+    assert sh(repo, "verify", "one", "PASS", ok=False).returncode == 2
+
+
+def test_an_accept_needs_its_named_line(repo):
+    built(repo)
+    head = git(repo, "rev-parse", "--short", "HEAD").strip()
+    git(repo, "commit", "-qm", f"try(one): 1 accept @{head}", "--allow-empty")
+    assert sh(repo, "verify", "one", "PASS", ok=False).returncode == 2
+
+
+def test_windows_line_endings_do_not_hide_a_task(repo):
+    built(repo)
+    t = repo / ".add/tasks/one.md"
+    t.write_bytes(text(repo).replace("status: build", "status: done").replace("\n", "\r\n").encode())
+    git(repo, "commit", "-qam", "verify(one): PASS")
+    r = sh(repo, "audit", ok=False)
+    assert r.returncode != 0 and "accept" in r.stdout, r.stdout
+
+
+def test_an_uncommitted_edit_cannot_lift_the_limit(repo):
+    write(repo, ".add/PROJECT.md", "---\ngates: []\r\ntries: 2\r\n---\n")
+    git(repo, "add", ".add/PROJECT.md")
+    git(repo, "commit", "-qm", "project")
+    write(repo, ".add/PROJECT.md", "---\ngates: []\n---\n")
+    sh(repo, "freeze", "one", CHECK, "check_c.py", "--", "calc.py")
+    assert "Tries: 2" in git(repo, "log", "-1", "--format=%B")
+
+
+def test_a_persons_words_are_not_a_second_reader(repo):
+    t = TASK.replace("risks: []", "risks: [security]") + PASS + "\n## LOG\nsecond reader (self): ok\n"
+    write(repo, ".add/PROJECT.md", "---\ngates: []\ntries: 3\n---\n")
+    write(repo, ".add/tasks/one.md", t)
+    git(repo, "add", ".add/PROJECT.md")
+    git(repo, "commit", "-qm", "project")
+    sh(repo, "freeze", "one", CHECK, "check_c.py", "--", "calc.py")
+    write(repo, "calc.py", "def f():\n    return 1\n")
+    git(repo, "commit", "-qam", "build")
+    sh(repo, "prove", "one")
+    sh(repo, "feedback", "one", "accept", "Dana", "still needs a second reader (fresh subagent)")
+    sh(repo, "verify", "one", "PASS")
+    r = sh(repo, "audit", ok=False)
+    assert r.returncode != 0 and "fresh subagent" in r.stdout, r.stdout
+
+
+def test_a_hidden_edit_and_a_model_name_are_refused(repo):
+    built(repo)
+    assert sh(repo, "feedback", "one", "accept", "Claude AI", "ok", ok=False).returncode == 2
+    sh(repo, "feedback", "one", "accept", "Dana", "ok")
+    git(repo, "update-index", "--skip-worktree", "calc.py")
+    write(repo, "calc.py", "def f():\n    return 2\n")
+    assert sh(repo, "verify", "one", "PASS", ok=False).returncode == 2
