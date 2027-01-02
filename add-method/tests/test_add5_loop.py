@@ -80,7 +80,7 @@ def test_the_evidence_reference_maps_the_ssdf_practices_without_claiming_complia
 
 
 def test_the_changelog_says_what_changed():
-    log = (PKG / "CHANGELOG.md").read_text(encoding="utf-8").split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
+    log = (PKG / "CHANGELOG.md").read_text(encoding="utf-8").split("## [5.0.0]", 1)[1].split("\n## [", 1)[0]
     for phrase in ("Frame", "seal.sh", "gates:", "Lean"):
         assert phrase in log, phrase
 

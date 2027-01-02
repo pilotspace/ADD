@@ -19,7 +19,7 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] Quick only for mechanical or small behavior: ≤3 adjacent files, one sitting, no unknowns.
 - [ ] A question whose answer would change the contract goes to Explore first.
 
-## Frame, Direct and Seal
+## Direction — Frame, Direct and Seal
 
 - [ ] Lane and tier chosen; one request is one task unless its parts ship apart.
 - [ ] On T2, each threat is a reject rule.
@@ -55,7 +55,7 @@ Every exit check in the book, collected. Each list comes from its chapter — [0
 - [ ] Exactly one verdict in `## EVIDENCE` — `PASS`, `RISK-ACCEPTED` (non-security, with reason and owner) or `HARD-STOP` — and the `verify(<slug>): <verdict>` commit made.
 - [ ] A security finding is a `HARD-STOP` at the top of the report.
 
-## Ship and report
+## Ship, then Learn and report
 
 - [ ] Only commits whose tasks are verified are tagged; risky tasks name what to watch.
 
